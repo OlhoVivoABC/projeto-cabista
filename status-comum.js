@@ -12,6 +12,10 @@
     // motivo: texto obrigatório ao escolher o status
     // cabista: exige um cabista atribuído
     const LISTA = [
+        { nome: "Pendente",        grupo: "Triagem Vivo",    icone: "⏳", fundo: "#ede9fe", borda: "#7c3aed", texto: "#3b0764" },
+        { nome: "Aprovado",        grupo: "Triagem Vivo",    icone: "👍", fundo: "#a78bfa", borda: "#6d28d9", texto: "#1e1b4b" },
+        { nome: "Reprovado",       grupo: "Triagem Vivo",    icone: "❌", fundo: "#9f1239", borda: "#881337", texto: "#ffffff", fim: true,
+          motivo: "Texto da triagem — será enviado ao técnico pelo WhatsApp (obrigatório):" },
         { nome: "Em aberto",       grupo: "Em aberto",       icone: "🕓", fundo: "#e2e8f0", borda: "#94a3b8", texto: "#334155" },
         { nome: "Na agenda",       grupo: "Com Cabista",     icone: "📅", fundo: "#facc15", borda: "#ca8a04", texto: "#3f2d00", cabista: true },
         { nome: "Em deslocamento", grupo: "Com Cabista",     icone: "🚗", fundo: "#bef264", borda: "#65a30d", texto: "#1a2e05", cabista: true },
@@ -19,13 +23,20 @@
         { nome: "Em testes",       grupo: "Com Cabista",     icone: "🔧", fundo: "#0d9488", borda: "#115e59", texto: "#ffffff", cabista: true },
         { nome: "Não produtiva",   grupo: "Não produtiva",   icone: "⛔", fundo: "#ef4444", borda: "#b91c1c", texto: "#ffffff", cabista: true, fim: true,
           motivo: "Motivo da não produtiva (obrigatório):" },
-        { nome: "Aberto suspeita", grupo: "Aberto suspeita", icone: "⚠️", fundo: "#fb923c", borda: "#c2410c", texto: "#431407", cabista: true,
+        { nome: "Aberto suspeita", grupo: "Aberto suspeita", icone: "⚠️", fundo: "#fb923c", borda: "#c2410c", texto: "#431407",
           motivo: "Descreva a suspeita (obrigatório):" },
         { nome: "Fechado",         grupo: "Fechado",         icone: "✔", fundo: "#3b82f6", borda: "#1d4ed8", texto: "#ffffff", fim: true,
           motivo: "Serviço realizado / conclusão DOCA (obrigatório):" }
     ];
     const POR_NOME = Object.fromEntries(LISTA.map(s => [s.nome, s]));
-    const GRUPOS = ["Em aberto", "Com Cabista", "Não produtiva", "Aberto suspeita", "Fechado"];
+    const GRUPOS = ["Triagem Vivo", "Em aberto", "Com Cabista", "Não produtiva", "Aberto suspeita", "Fechado"];
+    // Grupos que têm subestados (filtros e indicadores mostram o total do grupo)
+    const GRUPOS_COM_SUB = GRUPOS.filter(g => LISTA.filter(s => s.grupo === g).length > 1);
+    // "Técnico" virtual: todo caso em Aberto suspeita vai para esta caixa,
+    // liberando o cabista real para o próximo caso.
+    const SUSPEITAS = { id: "gestao-suspeitas", nome: "Gestão de Suspeitas", area: "Rede Externa", email: "", fixo: true };
+    // Status em que o caso não fica com nenhum cabista
+    const SEM_CABISTA = ["Pendente", "Aprovado", "Reprovado", "Em aberto"];
 
     const semAcento = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
     const POR_CHAVE = Object.fromEntries(LISTA.map(s => [semAcento(s.nome), s.nome]));
@@ -46,6 +57,17 @@
     }
 
     function grupo(status) { return POR_NOME[normalizar(status)].grupo; }
+    function ehTriagem(status) { return grupo(status) === "Triagem Vivo"; }
+    function rotulo(status) {
+        const s = normalizar(status);
+        return (GRUPOS_COM_SUB.includes(POR_NOME[s].grupo) ? POR_NOME[s].grupo + " · " : "") + s;
+    }
+    // Filtro: aceita nome de grupo com subestados ou nome de status
+    function passaFiltro(status, filtro) {
+        if (!filtro || filtro === "todos") return true;
+        if (GRUPOS_COM_SUB.includes(filtro)) return grupo(status) === filtro;
+        return normalizar(status) === normalizar(filtro);
+    }
     function config(status) { return POR_NOME[normalizar(status)]; }
     function classe(status) { return "st-" + semAcento(normalizar(status)).replace(/[^a-z0-9]+/g, "-"); }
 
@@ -76,7 +98,8 @@
         const texto = String(motivo || "").trim();
 
         if (cfg.motivo && !texto) throw new Error("Preencha: " + cfg.motivo.replace(/:$/, ""));
-        if (cfg.cabista && !cabista && !item.etaCabistaId) throw new Error("Escolha o cabista para este status.");
+        const temCabistaReal = !!item.etaCabistaId && item.etaCabistaId !== SUSPEITAS.id;
+        if (cfg.cabista && !cabista && !temCabistaReal) throw new Error("Escolha o cabista para este status.");
 
         const alt = {
             status: novo,
@@ -92,13 +115,37 @@
             })
         };
 
-        if (novo === "Em aberto") {
+        if (SEM_CABISTA.includes(novo)) {
+            // Triagem Vivo e Em aberto: o caso sai da caixa de qualquer cabista
             Object.assign(alt, {
                 etaStatus: FV.delete(), etaGrupo: FV.delete(),
                 etaCabistaId: FV.delete(), etaCabistaNome: FV.delete(), etaCabistaEmail: FV.delete(),
+                etaCabistaOrigemId: FV.delete(), etaCabistaOrigemNome: FV.delete(),
                 etaDespachadoEm: FV.delete(), etaMotivo: FV.delete(), etaFimEm: FV.delete(),
                 responsavelTratativa: FV.delete()
             });
+            if (cfg.grupo === "Triagem Vivo") {
+                alt.triagemStatus = novo;
+                alt.triagemEm = agora;
+                alt.triagemPor = por;
+                alt.triagemTexto = novo === "Reprovado" ? texto : FV.delete();
+            }
+        } else if (novo === "Aberto suspeita") {
+            // Vai para a caixa "Gestão de Suspeitas"; guarda quem era o cabista
+            if (item.etaCabistaId !== SUSPEITAS.id) {
+                Object.assign(alt, {
+                    etaCabistaOrigemId: item.etaCabistaId || "",
+                    etaCabistaOrigemNome: item.etaCabistaNome || "",
+                    etaCabistaId: SUSPEITAS.id,
+                    etaCabistaNome: SUSPEITAS.nome,
+                    etaCabistaEmail: "",
+                    etaDespachadoEm: agora,
+                    responsavelTratativa: SUSPEITAS.nome
+                });
+                if (!item.areaAtuacao) { alt.areaAtuacao = SUSPEITAS.area; alt.direcionadoEm = FV.serverTimestamp(); }
+            }
+            alt.etaMotivo = texto;
+            alt.etaFimEm = FV.delete();
         } else {
             if (cabista && cabista.id !== item.etaCabistaId) {
                 const area = cabista.area || item.areaAtuacao || "Rede Externa";
@@ -106,6 +153,8 @@
                     etaCabistaId: cabista.id,
                     etaCabistaNome: cabista.nome,
                     etaCabistaEmail: cabista.email || "",
+                    etaCabistaOrigemId: FV.delete(),
+                    etaCabistaOrigemNome: FV.delete(),
                     etaDespachadoEm: agora,
                     responsavelTratativa: cabista.nome,
                     areaAtuacao: area
@@ -117,16 +166,153 @@
         }
 
         if (novo === "Fechado") {
+            if (opcoes.comFoto) alt.fotoFechamentoEm = agora;
             alt.justificativaEncerramento = texto;
             alt.encerradoEm = FV.serverTimestamp();
             alt.encerradoPor = uid;
         }
-        if (anterior === "Fechado" && novo !== "Fechado") alt.reabertoEm = FV.serverTimestamp();
+        if (["Fechado", "Reprovado"].includes(anterior) && novo !== anterior) alt.reabertoEm = FV.serverTimestamp();
         return alt;
     }
 
+    // ------------------------------------------------------
+    // FOTO DE FECHAMENTO — "Anexar foto da caixa com sinal"
+    // Guardada em fotos_fechamento/{id da ocorrência}, reduzida no
+    // próprio aparelho para caber no Firestore.
+    // ------------------------------------------------------
+    const TITULO_FOTO = "Anexar foto da caixa com sinal";
+    const LIMITE_FOTO = 850000; // caracteres do data URL
+
+    function estilosFoto() {
+        if (document.getElementById("estilos-foto-cabista")) return;
+        const el = document.createElement("style");
+        el.id = "estilos-foto-cabista";
+        el.textContent = `
+.ff-fundo{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;font-family:'Segoe UI',Tahoma,sans-serif}
+.ff-caixa{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.3)}
+.ff-caixa h2{font-size:1.1rem;color:#4a0072;margin:0 0 4px}
+.ff-caixa p{font-size:.85rem;color:#64748b;margin:0 0 14px}
+.ff-escolher{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed #a78bfa;border-radius:12px;padding:22px;cursor:pointer;color:#5b21b6;font-weight:700;text-align:center;background:#faf5ff}
+.ff-escolher input{display:none}
+.ff-previa{width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-top:12px;background:#f1f5f9}
+.ff-erro{color:#b91c1c;font-size:.82rem;margin-top:8px;min-height:1em}
+.ff-botoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.ff-botoes button{border:none;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.9rem}
+.ff-ok{background:#1d4ed8;color:#fff}.ff-ok:disabled{opacity:.45;cursor:not-allowed}
+.ff-cancelar{background:#e2e8f0;color:#334155}
+.ff-ver img{max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:10px}`;
+        document.head.append(el);
+    }
+
+    function lerImagem(arquivo) {
+        return new Promise((ok, erro) => {
+            const url = URL.createObjectURL(arquivo);
+            const img = new Image();
+            img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+            img.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Arquivo não é uma imagem válida.")); };
+            img.src = url;
+        });
+    }
+
+    // Reduz a foto (lado maior até 1280 px, JPEG) até caber no limite
+    async function comprimirFoto(arquivo) {
+        const img = await lerImagem(arquivo);
+        for (const [lado, qualidade] of [[1280, .72], [1024, .65], [800, .6], [640, .55]]) {
+            const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.naturalWidth * escala);
+            c.height = Math.round(img.naturalHeight * escala);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            const dados = c.toDataURL("image/jpeg", qualidade);
+            if (dados.length <= LIMITE_FOTO) return dados;
+        }
+        throw new Error("A foto ficou grande demais. Tente outra foto.");
+    }
+
+    // Abre a janela e devolve a foto (data URL) ou null se cancelar
+    function pedirFotoFechamento(idOcorrencia) {
+        estilosFoto();
+        return new Promise(resolver => {
+            const fundo = document.createElement("div");
+            fundo.className = "ff-fundo";
+            fundo.innerHTML = `<div class="ff-caixa" role="dialog" aria-modal="true" aria-label="${TITULO_FOTO}">
+                <h2>📷 ${TITULO_FOTO}</h2>
+                <p>Obrigatória para fechar${idOcorrencia ? " " + idOcorrencia : " a atividade"}.</p>
+                <label class="ff-escolher">
+                    <span style="font-size:2rem">📸</span>
+                    <span class="ff-rotulo">Tirar foto ou escolher da galeria</span>
+                    <input type="file" accept="image/*" capture="environment">
+                </label>
+                <img class="ff-previa" alt="Prévia da foto" hidden>
+                <div class="ff-erro" role="alert"></div>
+                <div class="ff-botoes">
+                    <button type="button" class="ff-cancelar">Cancelar</button>
+                    <button type="button" class="ff-ok" disabled>Anexar e fechar</button>
+                </div></div>`;
+            document.body.append(fundo);
+            let foto = null;
+            const input = fundo.querySelector("input");
+            const previa = fundo.querySelector(".ff-previa");
+            const erro = fundo.querySelector(".ff-erro");
+            const ok = fundo.querySelector(".ff-ok");
+            const sair = valor => { fundo.remove(); resolver(valor); };
+            input.addEventListener("change", async () => {
+                const arquivo = input.files && input.files[0];
+                if (!arquivo) return;
+                erro.textContent = "Preparando a foto...";
+                ok.disabled = true;
+                try {
+                    foto = await comprimirFoto(arquivo);
+                    previa.src = foto;
+                    previa.hidden = false;
+                    fundo.querySelector(".ff-rotulo").textContent = "Trocar foto";
+                    erro.textContent = "";
+                    ok.disabled = false;
+                } catch (e) {
+                    foto = null;
+                    erro.textContent = e.message;
+                }
+            });
+            fundo.querySelector(".ff-cancelar").addEventListener("click", () => sair(null));
+            ok.addEventListener("click", () => foto && sair(foto));
+        });
+    }
+
+    async function salvarFotoFechamento(db, docId, foto, por, FV) {
+        await db.collection("fotos_fechamento").doc(docId).set({
+            ocorrenciaId: docId,
+            foto,
+            por: por || "",
+            enviadoEm: FV.serverTimestamp()
+        });
+    }
+
+    async function verFotoFechamento(db, docId, idOcorrencia) {
+        estilosFoto();
+        const fundo = document.createElement("div");
+        fundo.className = "ff-fundo";
+        fundo.innerHTML = `<div class="ff-caixa ff-ver" style="max-width:720px"><h2>📷 Foto da caixa com sinal ${idOcorrencia || ""}</h2>
+            <p class="ff-msg">Carregando...</p><div class="ff-botoes"><button type="button" class="ff-cancelar">Fechar</button></div></div>`;
+        document.body.append(fundo);
+        fundo.querySelector(".ff-cancelar").addEventListener("click", () => fundo.remove());
+        fundo.addEventListener("click", ev => { if (ev.target === fundo) fundo.remove(); });
+        try {
+            const doc = await db.collection("fotos_fechamento").doc(docId).get();
+            const msg = fundo.querySelector(".ff-msg");
+            if (!doc.exists || !doc.data().foto) { msg.textContent = "Foto não encontrada."; return; }
+            const img = document.createElement("img");
+            img.src = doc.data().foto;
+            img.alt = "Foto da caixa com sinal";
+            msg.replaceWith(img);
+        } catch (e) {
+            fundo.querySelector(".ff-msg").textContent = "Não foi possível abrir a foto (" + (e.code || e.message) + ").";
+        }
+    }
+
     window.StatusCabista = {
-        LISTA, POR_NOME, GRUPOS,
+        TITULO_FOTO, pedirFotoFechamento, salvarFotoFechamento, verFotoFechamento,
+        LISTA, POR_NOME, GRUPOS, GRUPOS_COM_SUB, SUSPEITAS, SEM_CABISTA,
+        ehTriagem, rotulo, passaFiltro,
         NOMES: LISTA.map(s => s.nome),
         normalizar, grupo, config, classe, aplicarCores, montarAlteracao
     };

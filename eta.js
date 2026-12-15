@@ -26,7 +26,8 @@ const GESTORES_AUTORIZADOS = new Set([
 const AREAS = ["Rede Externa", "AST", "Qualidade"];
 // Status vêm do arquivo comum (status-comum.js), o mesmo usado pela Gestão.
 const SC = window.StatusCabista;
-const STATUS = SC.LISTA.filter(s => s.nome !== "Em aberto");
+// A triagem (Pendente/Aprovado/Reprovado) é feita na Gestão; o ETA trabalha do "Em aberto" em diante.
+const STATUS = SC.LISTA.filter(s => s.nome !== "Em aberto" && s.grupo !== "Triagem Vivo");
 const STATUS_ETA = STATUS.map(s => s.nome);
 const STATUS_POR_NOME = SC.POR_NOME;
 const HORA_INI = 5;     // primeira hora da grade
@@ -34,6 +35,7 @@ const HORA_FIM = 24;    // última hora da grade (exclusiva)
 const TURNO_INI = 7;    // fora do turno fica pontilhado
 const TURNO_FIM = 19;
 const MIN_LARGURA_MIN = 50; // largura mínima de uma atividade, em minutos
+const DURACAO_PREVISTA_MIN = 60; // duração prevista de cada atividade "Na agenda" na fila do cabista
 
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
@@ -110,8 +112,9 @@ function ehFim(s) { return !!(STATUS_POR_NOME[s] && STATUS_POR_NOME[s].fim); }
 
 SC.aplicarCores();
 
+// Fila de despacho: casos Em aberto e os aprovados na Triagem Vivo
 function ehPendente(item) {
-    return statusVisual(item) === "Em aberto";
+    return ["Em aberto", "Aprovado"].includes(statusVisual(item));
 }
 
 function aberturaMs(item) {
@@ -135,8 +138,16 @@ function enderecoCompleto(item) {
     return [l1, item.bairro, l2, item.cep ? "CEP " + item.cep : ""].filter(Boolean).join(" - ") || "Não informado";
 }
 
+// FAC = Cabo & "-F#" & Primária (mesma regra do Entrante: =O2&"-F#"&R2)
+function fac(item) {
+    const cabo = String(item.cabo ?? "").trim();
+    const primaria = String(item.primaria ?? "").trim();
+    if (!cabo && !primaria) return "";
+    return cabo + "-F#" + primaria;
+}
+
 function textoBusca(item) {
-    return [idOcorrencia(item), item.cluster, item.at, item.tipoFalha, item.tipoAtividade, item.nome,
+    return [idOcorrencia(item), fac(item), item.cluster, item.at, item.tipoFalha, item.tipoAtividade, item.nome,
         item.ponAtividade, item.cabo, item.primaria, item.etaCabistaNome, item.bairro, item.cidade]
         .join(" ").toLowerCase();
 }
@@ -186,6 +197,13 @@ document.addEventListener("DOMContentLoaded", () => {
     $("dia-hoje").addEventListener("click", () => { diaAtual = inicioDoDia(new Date()); renderizar(); rolarParaAgora(); });
     $("busca").addEventListener("input", ev => { termoBusca = ev.target.value.trim().toLowerCase(); renderizar(); });
     $("btn-novo-cabista").addEventListener("click", () => abrirCadastroCabista(null));
+    $("btn-exportar").addEventListener("click", exportarBase);
+    $("fac-periodo").addEventListener("change", renderizarFac);
+    $("btn-fac").addEventListener("click", () => {
+        const painel = $("painel-fac");
+        painel.hidden = !painel.hidden;
+        $("btn-fac").setAttribute("aria-pressed", String(!painel.hidden));
+    });
     $("legenda").innerHTML = STATUS.map(s =>
         `<span><i style="background:${s.fundo}"></i>${esc(s.nome)}</span>`).join("");
 
@@ -321,12 +339,127 @@ function renderizar() {
     }).replace(/^./, c => c.toUpperCase());
     renderizarPendentes();
     renderizarGrade();
+    renderizarFac();
+}
+
+// ======================================================
+// POR FAC — volume por Cabo-F#Primária, do maior para o menor
+// ======================================================
+
+function renderizarFac() {
+    const periodo = $("fac-periodo").value;
+    const ini = diaAtual.getTime();
+    const fim = ini + 24 * 3600e3;
+    const base = ocorrencias.filter(item => {
+        const s = statusVisual(item);
+        if (periodo === "dia") {
+            const a = aberturaMs(item);
+            return a && a >= ini && a < fim;
+        }
+        if (periodo === "andamento") return !["Fechado", "Reprovado"].includes(s);
+        return true;
+    });
+    const grupos = new Map();
+    base.forEach(item => {
+        const chave = fac(item) || "(sem cabo/primária)";
+        if (!grupos.has(chave)) grupos.set(chave, { total: 0, andamento: 0 });
+        const g = grupos.get(chave);
+        g.total++;
+        if (!ehFim(statusVisual(item)) && statusVisual(item) !== "Reprovado") g.andamento++;
+    });
+    const linhas = [...grupos.entries()].sort((a, b) =>
+        b[1].total - a[1].total || b[1].andamento - a[1].andamento || a[0].localeCompare(b[0], "pt-BR"));
+    $("qtd-fac").textContent = linhas.length;
+    const box = $("lista-fac");
+    if (!linhas.length) {
+        box.innerHTML = '<div class="vazio">Nenhum caso no período.</div>';
+        return;
+    }
+    const maior = linhas[0][1].total || 1;
+    box.innerHTML = `<table><thead><tr><th>FAC</th><th style="text-align:right">Total</th><th style="text-align:right" title="Casos ainda não encerrados">Abertos</th></tr></thead><tbody>${
+        linhas.map(([chave, g]) => `<tr class="fac ${termoBusca && termoBusca === chave.toLowerCase() ? "ativo" : ""}" data-fac="${esc(chave)}">
+            <td>${esc(chave)}<div class="barra-fac" style="width:${Math.max(4, g.total / maior * 100)}%"></div></td>
+            <td class="n">${g.total}</td><td class="n" style="color:#6d28d9">${g.andamento}</td></tr>`).join("")
+    }</tbody></table>`;
+    box.querySelectorAll("tr.fac").forEach(tr => tr.addEventListener("click", () => {
+        const chave = tr.dataset.fac;
+        if (chave.startsWith("(")) return;
+        const novo = termoBusca === chave.toLowerCase() ? "" : chave;
+        $("busca").value = novo;
+        termoBusca = novo.toLowerCase();
+        renderizar();
+    }));
+}
+
+// ======================================================
+// EXPORTAR BASE (CSV para Excel) — status do momento da exportação
+// ======================================================
+
+function dataBR(ms) {
+    if (!ms) return "";
+    return new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function exportarBase() {
+    if (!ocorrencias.length) return avisar("Não há ocorrências para exportar.");
+    const agora = Date.now();
+    const colunas = [
+        "ID", "Nº", "Data/Hora abertura", "Técnico (quem lançou)", "ID Técnico", "Contato técnico", "Matrícula",
+        "Cluster", "AT", "Tipo de Atividade", "PON da Atividade", "Cabo", "Primária", "FAC (Cabo-F#Primária)",
+        "Tipo de Falha", "Fotos no Zeus", "Manobra p/ Contagem", "Observações",
+        "Status atual", "Grupo do status", "Cabista", "Cabista de origem (suspeita)", "Área de atuação",
+        "Despachado ao cabista em", "Tempo com o cabista (min)", "Último status em", "Atualizado por", "Fim da atividade em",
+        "Motivo (suspeita / não produtiva)", "Triagem Vivo", "Texto da triagem", "Triagem em", "Triagem por",
+        "Justificativa de encerramento", "Encerrado em", "Foto da caixa com sinal",
+        "Latitude", "Longitude", "Logradouro", "Número", "Bairro", "Cidade", "UF", "CEP",
+        "Histórico de status", "Exportado em"
+    ];
+    const seguro = v => '"' + String(v ?? "").replace(/^[=+@\-\t\r]/, "'").replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+    const ordenadas = [...ocorrencias].sort((a, b) => (Number(b.numeroOcorrencia) || 0) - (Number(a.numeroOcorrencia) || 0));
+    const linhas = ordenadas.map(item => {
+        const s = statusVisual(item);
+        const desp = paraMs(item.etaDespachadoEm);
+        const fimAtiv = fimMs(item);
+        const minutos = desp && item.etaCabistaId ? Math.round(((fimAtiv || agora) - desp) / 60000) : "";
+        const historico = (Array.isArray(item.etaHistorico) ? item.etaHistorico : []).map(h =>
+            `${dataBR(paraMs(h.em))} ${h.status || ""}${h.cabista ? " (" + h.cabista + ")" : ""}${h.obs ? " - " + h.obs : ""}${h.por ? " [" + h.por + "]" : ""}`
+        ).join(" | ");
+        return [
+            idOcorrencia(item), item.numeroOcorrencia, item.dataHora || dataBR(aberturaMs(item)),
+            item.nome, item.idTecnico, item.contato, item.matricula,
+            item.cluster, item.at, item.tipoAtividade, item.ponAtividade, item.cabo, item.primaria, fac(item),
+            item.tipoFalha, item.fotosZeus, item.manobraContagem, item.observacoes,
+            s, SC.grupo(s), item.etaCabistaNome || item.responsavelTratativa, item.etaCabistaOrigemNome, item.areaAtuacao,
+            dataBR(desp), minutos, dataBR(paraMs(item.etaAtualizadoEm)), item.etaAtualizadoPor, dataBR(fimAtiv),
+            item.etaMotivo, item.triagemStatus, item.triagemTexto, dataBR(paraMs(item.triagemEm)), item.triagemPor,
+            item.justificativaEncerramento, dataBR(paraMs(item.encerradoEm)),
+            item.fotoFechamentoEm ? "Sim (" + dataBR(paraMs(item.fotoFechamentoEm)) + ")" : "Não",
+            item.lat, item.lng, item.logradouro, item.numero, item.bairro, item.cidade, item.uf, item.cep,
+            historico, dataBR(agora)
+        ].map(seguro).join(";");
+    });
+    const conteudo = "\uFEFF" + colunas.map(seguro).join(";") + "\n" + linhas.join("\n") + "\n";
+    const url = URL.createObjectURL(new Blob([conteudo], { type: "text/csv;charset=utf-8;" }));
+    const a = document.createElement("a");
+    const d = new Date(agora);
+    const p2 = n => String(n).padStart(2, "0");
+    a.href = url;
+    a.download = `projeto_cabista_base_ETA_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    avisar(ordenadas.length + " ocorrências exportadas.");
 }
 
 function renderizarPendentes() {
     const lista = ocorrencias.filter(i => ehPendente(i) && passaBusca(i))
         .sort((a, b) => (aberturaMs(a) || 0) - (aberturaMs(b) || 0));
     $("qtd-pend").textContent = lista.length;
+    const emTriagem = ocorrencias.filter(i => statusVisual(i) === "Pendente").length;
+    $("aviso-triagem").textContent = emTriagem
+        ? `⏳ ${emTriagem} caso(s) aguardando a Triagem Vivo na Gestão` : "";
+    $("aviso-triagem").hidden = !emTriagem;
     const box = $("lista-pend");
     if (!lista.length) {
         box.innerHTML = '<div class="vazio">Nenhum caso pendente 🎉</div>';
@@ -337,7 +470,7 @@ function renderizarPendentes() {
             <b>${esc(idOcorrencia(item))} · ${esc(item.tipoFalha || item.tipoAtividade || "Ocorrência")}</b>
             <div class="linha2">${esc(item.cluster || "—")} · AT ${esc(item.at || "—")} · PON ${esc(item.ponAtividade || "—")}</div>
             <div class="linha2">Técnico: ${esc(item.nome || "—")}</div>
-            <div class="tempo">Aberto ${esc(tempoDesde(aberturaMs(item)))}</div>
+            <div class="tempo">${statusVisual(item) === "Aprovado" ? "👍 Aprovado na triagem · " : ""}Aberto ${esc(tempoDesde(aberturaMs(item)))}</div>
         </div>`).join("");
     box.querySelectorAll(".card-pend").forEach(card => {
         card.addEventListener("dragstart", ev => {
@@ -350,6 +483,8 @@ function renderizarPendentes() {
 
 function linhasDaGrade(ativs) {
     const porId = new Map();
+    // Caixa fixa "Gestão de Suspeitas" sempre no topo
+    porId.set(SC.SUSPEITAS.id, { cab: SC.SUSPEITAS, itens: [] });
     cabistas.filter(c => c.ativo !== false)
         .sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"))
         .forEach(c => porId.set(c.id, { cab: c, itens: [] }));
@@ -385,29 +520,42 @@ function renderizarGrade() {
     }
 
     for (const { cab, itens } of linhas) {
-        // Distribui em faixas para não sobrepor
-        const blocos = itens.map(item => {
-            const ini = inicioMs(item);
-            const fimReal = fimMs(item) || Math.min(agora, fimDia);
+        // Atividades em sequência, uma do lado da outra (uma linha por cabista):
+        // encerradas -> em execução (até agora) -> "Na agenda" na fila, com duração prevista.
+        const limite = Math.min(agora, fimDia);
+        const ordem = s => ehFim(s) ? 0 : s === "Na agenda" ? 2 : 1;
+        const ordenados = itens.slice().sort((a, b) =>
+            ordem(statusVisual(a)) - ordem(statusVisual(b)) || (inicioMs(a) || 0) - (inicioMs(b) || 0));
+        let cursor = diaAtual.getTime() + HORA_INI * 3600e3;
+        const minimo = MIN_LARGURA_MIN * 60e3;
+        const blocos = ordenados.map(item => {
+            const s = statusVisual(item);
+            const real = inicioMs(item) || cursor;
+            let ini, fim, prevista = false;
+            if (ehFim(s)) {
+                ini = Math.max(real, cursor);
+                fim = Math.max(fimMs(item) || ini, ini + minimo);
+            } else if (s === "Na agenda") {
+                ini = Math.max(real, cursor, limite);
+                fim = ini + DURACAO_PREVISTA_MIN * 60e3;
+                prevista = true;
+            } else {
+                ini = Math.max(real, cursor);
+                fim = Math.max(limite, ini + minimo);
+            }
+            cursor = fim;
             const x1 = Math.max(0, msParaX(ini));
-            const x2 = Math.max(x1 + MIN_LARGURA_MIN / 60 * H, msParaX(fimReal));
-            return { item, x1, x2: Math.min(x2, larguraPista), ini };
-        }).sort((a, b) => a.x1 - b.x1);
-        const faixas = [];
-        blocos.forEach(b => {
-            let f = faixas.findIndex(fim => fim <= b.x1 + 1);
-            if (f < 0) { faixas.push(0); f = faixas.length - 1; }
-            faixas[f] = b.x2;
-            b.faixa = f;
+            const x2 = Math.min(larguraPista, Math.max(x1 + 24, msParaX(fim)));
+            return { item, x1, x2, ini: real, iniGrade: ini, fimGrade: fim, prevista, faixa: 0 };
         });
-        const alturaLin = Math.max(1, faixas.length) * L + 6;
+        const alturaLin = L + 6;
         const abertos = itens.filter(i => !ehFim(statusVisual(i))).length;
 
-        html += `<div class="linha-rec" data-cab="${esc(cab.id)}" style="height:${alturaLin}px">
-            <div class="rec" title="${esc(cab.nome)}${cab.area ? " · " + esc(cab.area) : ""}">
-                <span class="ico">👤</span><span class="nome">${esc(cab.nome)}</span>
+        html += `<div class="linha-rec ${cab.fixo ? "linha-suspeitas" : ""}" data-cab="${esc(cab.id)}" style="height:${alturaLin}px">
+            <div class="rec" title="${esc(cab.nome)}${cab.fixo ? " · recebe todos os casos em Aberto suspeita" : cab.area ? " · " + esc(cab.area) : ""}">
+                <span class="ico">${cab.fixo ? "⚠️" : "👤"}</span><span class="nome">${esc(cab.nome)}</span>
                 <span class="qtd">${abertos ? abertos + " ab." : ""}</span>
-                ${cab.ativo === false && !cabistas.some(c => c.id === cab.id) ? "" : `<button class="editar" type="button" data-editar="${esc(cab.id)}" title="Editar cabista">✎</button>`}
+                ${cab.fixo || (cab.ativo === false && !cabistas.some(c => c.id === cab.id)) ? "" : `<button class="editar" type="button" data-editar="${esc(cab.id)}" title="Editar cabista">✎</button>`}
             </div>
             <div class="pista" style="width:${larguraPista}px">`;
         // Pontilhado fora do turno
@@ -417,9 +565,9 @@ function renderizarGrade() {
         for (const b of blocos) {
             const s = statusVisual(b.item);
             const icone = STATUS_POR_NOME[s].icone;
-            html += `<div class="ativ ${classeStatus(s)}" draggable="true" data-id="${esc(b.item.docId)}"
+            html += `<div class="ativ ${classeStatus(s)} ${b.prevista ? "prevista" : ""}" draggable="true" data-id="${esc(b.item.docId)}"
                 style="left:${b.x1}px;width:${Math.max(24, b.x2 - b.x1)}px;top:${3 + b.faixa * L}px"
-                title="${esc(idOcorrencia(b.item))} · ${esc(s)} · ${esc(b.item.tipoFalha || "")} · ${esc(b.item.cluster || "")} · desde ${esc(hora(b.ini))}">
+                title="${esc(idOcorrencia(b.item))} · ${esc(s)} · ${esc(b.item.tipoFalha || "")} · ${esc(b.item.cluster || "")} · ${b.prevista ? "previsto " + esc(hora(b.iniGrade)) + "–" + esc(hora(b.fimGrade)) + " (recebido " + esc(hora(b.ini)) + ")" : "desde " + esc(hora(b.ini))}">
                 <span>${icone}</span><span class="num">${esc(idOcorrencia(b.item).replace("#OCOR-", ""))}</span>
                 <span>${esc(b.item.tipoFalha || b.item.tipoAtividade || "")}</span></div>`;
         }
@@ -453,6 +601,10 @@ function renderizarGrade() {
             linha.classList.remove("alvo");
             const id = ev.dataTransfer.getData("text/plain");
             const item = ocorrencias.find(o => o.docId === id);
+            if (item && linha.dataset.cab === SC.SUSPEITAS.id) {
+                if (item.etaCabistaId !== SC.SUSPEITAS.id) await pedirEMudarStatus(item, "Aberto suspeita");
+                return;
+            }
             const cab = cabistas.find(c => c.id === linha.dataset.cab);
             if (!item || !cab) return;
             if (item.etaCabistaId === cab.id) return;
@@ -537,15 +689,17 @@ function abrirDetalhe(docId) {
     const item = ocorrencias.find(o => o.docId === docId);
     if (!item) return;
     const pendente = ehPendente(item);
-    const s = pendente ? "Pendente" : statusVisual(item);
+    const s = statusVisual(item);
     const ativos = cabistas.filter(c => c.ativo !== false)
         .sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
     const historico = Array.isArray(item.etaHistorico) ? item.etaHistorico.slice(-8).reverse() : [];
 
     const corpo = `
         <dl>
-            <dt>Status</dt><dd>${esc(s === "Pendente" ? "Em aberto" : (STATUS_POR_NOME[s].grupo === "Com Cabista" ? "Com Cabista · " : "") + s)}</dd>
+            <dt>Status</dt><dd>${esc(SC.rotulo(s))}</dd>
             <dt>Cabista</dt><dd>${esc(item.etaCabistaNome || "—")}</dd>
+            ${item.etaCabistaOrigemNome ? `<dt>Cabista de origem</dt><dd>${esc(item.etaCabistaOrigemNome)}</dd>` : ""}
+            ${item.fotoFechamentoEm ? `<dt>Foto da caixa</dt><dd><button type="button" class="btn-sec" id="btn-ver-foto">📷 Ver foto da caixa com sinal</button></dd>` : ""}
             <dt>Aberto em</dt><dd>${esc(dataHora(aberturaMs(item)))}</dd>
             <dt>Despachado</dt><dd>${esc(dataHora(paraMs(item.etaDespachadoEm)))}</dd>
             <dt>Técnico</dt><dd>${esc(item.nome || "—")} ${item.contato ? "· " + esc(item.contato) : ""}</dd>
@@ -575,6 +729,8 @@ function abrirDetalhe(docId) {
     const rodape = pendente ? "" : `<button type="button" class="btn-perigo" id="btn-devolver">Devolver para pendentes</button>`;
     const raiz = abrirModal(esc(idOcorrencia(item)), corpo, rodape);
 
+    const verFoto = raiz.querySelector("#btn-ver-foto");
+    if (verFoto) verFoto.addEventListener("click", () => SC.verFotoFechamento(db, item.docId, idOcorrencia(item)));
     raiz.querySelector("#btn-despachar").addEventListener("click", async () => {
         const cab = cabistas.find(c => c.id === raiz.querySelector("#sel-cabista").value);
         if (!cab) return avisar("Selecione um cabista.");
@@ -672,9 +828,12 @@ function opcoesGravacao(extra = {}) {
     return { uid: auth.currentUser ? auth.currentUser.uid : "", por: quemSou(), FV, ...extra };
 }
 
-async function gravar(item, novo, extra) {
+async function gravar(item, novo, extra = {}) {
     return executar(item, async () => {
-        const alt = SC.montarAlteracao(item, novo, opcoesGravacao(extra));
+        const { foto, ...resto } = extra;
+        const alt = SC.montarAlteracao(item, novo, opcoesGravacao({ ...resto, comFoto: !!foto }));
+        // A foto é gravada antes, para nenhum caso ficar fechado sem ela
+        if (foto) await SC.salvarFotoFechamento(db, item.docId, foto, quemSou(), FV);
         await db.collection("ocorrencias").doc(item.docId).update(alt);
     });
 }
@@ -698,15 +857,20 @@ async function pedirEMudarStatus(item, novo) {
         obs = obs.trim();
         if (obs.length < 3) { avisar("Preencha o motivo."); return false; }
     }
-    return mudarStatus(item, novo, obs);
+    let foto = null;
+    if (novo === "Fechado") {
+        foto = await SC.pedirFotoFechamento(idOcorrencia(item));
+        if (!foto) { avisar("Fechamento cancelado: a foto da caixa com sinal é obrigatória."); return false; }
+    }
+    return mudarStatus(item, novo, obs, foto);
 }
 
-async function mudarStatus(item, novo, obs) {
+async function mudarStatus(item, novo, obs, foto = null) {
     const cfg = STATUS_POR_NOME[novo];
     if (!cfg || novo === "Em aberto") return false;
     if (papel === "CABISTA" && novo === "Na agenda") return false;
     const eraFechado = normalizarStatus(item.status) === "Fechado";
-    const ok = await gravar(item, novo, { motivo: obs || "" });
+    const ok = await gravar(item, novo, { motivo: obs || "", foto });
     if (!ok) return false;
     avisar(idOcorrencia(item) + " → " + (cfg.grupo === "Com Cabista" ? "Com Cabista · " : "") + novo);
     if (novo === "Fechado" && !eraFechado) notificarTelegram(item);

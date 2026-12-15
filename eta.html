@@ -52,7 +52,7 @@ button{font:inherit;cursor:pointer}
 .pendentes header{padding:10px 12px;border-bottom:1px solid var(--borda);display:flex;justify-content:space-between;align-items:center}
 .pendentes header b{font-size:.95rem}
 .contador{background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:700}
-.pendentes .dica{font-size:.75rem;color:var(--suave);padding:6px 12px;border-bottom:1px solid #eef1f5}
+.pendentes .dica,.painel-fac .dica{font-size:.75rem;color:var(--suave);padding:6px 12px;border-bottom:1px solid #eef1f5}
 .lista-pend{overflow:auto;flex:1;padding:8px}
 .card-pend{background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:grab;font-size:.8rem}
 .card-pend:active{cursor:grabbing}
@@ -62,12 +62,26 @@ button{font:inherit;cursor:pointer}
 .vazio{color:var(--suave);font-size:.85rem;text-align:center;padding:30px 10px}
 
 .grade-wrap{flex:1;overflow:auto;position:relative;background:#fff}
+.painel-fac{width:270px;flex:none;background:#fff;border-left:1px solid var(--borda);display:flex;flex-direction:column}
+.painel-fac header{padding:10px 12px;border-bottom:1px solid var(--borda);display:flex;justify-content:space-between;align-items:center}
+.lista-fac{overflow:auto;flex:1}
+.lista-fac table{width:100%;border-collapse:collapse;font-size:.8rem}
+.lista-fac th{position:sticky;top:0;background:#f8fafc;text-align:left;padding:6px 8px;font-size:.72rem;color:var(--suave);text-transform:uppercase;border-bottom:1px solid var(--borda)}
+.lista-fac td{padding:6px 8px;border-bottom:1px solid #f1f5f9}
+.lista-fac td.n{text-align:right;font-weight:700;width:44px}
+.lista-fac tr.fac{cursor:pointer}
+.lista-fac tr.fac:hover{background:#f5f3ff}
+.lista-fac tr.ativo{background:#ede9fe}
+.lista-fac .barra-fac{height:4px;background:#a78bfa;border-radius:2px;margin-top:3px}
+#btn-fac[aria-pressed="true"]{background:#ede9fe;border-color:#a78bfa}
 .grade{position:relative}
 .cab-horas{position:sticky;top:0;z-index:5;display:flex;background:#fff;border-bottom:1px solid var(--borda);height:40px}
 .cab-horas .canto{position:sticky;left:0;z-index:6;width:var(--col-rec);flex:none;background:#fff;border-right:1px solid var(--borda);display:flex;align-items:center;padding-left:12px;font-weight:700;font-size:.9rem}
 .cab-horas .h{width:var(--hora);flex:none;font-size:1rem;color:#334155;display:flex;align-items:flex-end;padding:0 0 6px 3px;border-left:1px solid #eef1f5}
 .linha-rec{display:flex;border-bottom:1px solid #e8ecf2;position:relative}
 .linha-rec.alvo{background:#f5f3ff}
+.linha-suspeitas{background:#fff7ed}
+.linha-suspeitas .rec{background:#fff7ed;color:#9a3412}
 .rec{position:sticky;left:0;z-index:4;width:var(--col-rec);flex:none;background:#fff;border-right:1px solid var(--borda);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:.84rem;font-weight:600;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 .rec .ico{width:18px;height:18px;border-radius:50%;background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;flex:none}
 .rec .nome{overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -83,6 +97,7 @@ button{font:inherit;cursor:pointer}
 .ativ:hover{filter:brightness(.95);z-index:2}
 /* cores de cada status: geradas pelo eta.js (tabela STATUS) */
 .ativ .num{font-weight:700}
+.ativ.prevista{border-style:dashed;opacity:.85}
 
 /* Modal */
 .fundo-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -122,6 +137,7 @@ button{font:inherit;cursor:pointer}
 @media (max-width:820px){
   .area{flex-direction:column;height:auto}
   .pendentes{width:100%;max-height:260px;border-right:none;border-bottom:1px solid var(--borda)}
+  .painel-fac{width:100%;max-height:320px;border-left:none;border-top:1px solid var(--borda)}
   .grade-wrap{height:70vh}
   :root{--col-rec:150px;--hora:70px}
   .legenda{margin-left:0}
@@ -166,17 +182,32 @@ button{font:inherit;cursor:pointer}
       </div>
       <input id="busca" class="busca" type="search" placeholder="Buscar ocorrência, cluster, AT…">
       <button type="button" id="btn-novo-cabista" class="btn-acao">+ Cadastrar cabista</button>
+      <button type="button" id="btn-fac" class="btn-sec" aria-pressed="true">📊 Por FAC</button>
+      <button type="button" id="btn-exportar" class="btn-sec">⬇ Exportar base</button>
       <div class="legenda" id="legenda"></div>
     </div>
     <div class="area">
       <aside class="pendentes">
         <header><b>Casos pendentes</b><span id="qtd-pend" class="contador">0</span></header>
-        <div class="dica">Arraste um caso para a linha do cabista, ou clique nele para despachar.</div>
+        <div class="dica">Arraste um caso para a linha do cabista, ou clique nele para despachar. Solte na linha “Gestão de Suspeitas” para abrir suspeita.</div>
+        <div id="aviso-triagem" class="dica" style="color:#6d28d9;font-weight:600" hidden></div>
         <div id="lista-pend" class="lista-pend"></div>
       </aside>
       <div class="grade-wrap" id="grade-wrap">
         <div class="grade" id="grade"></div>
       </div>
+      <aside class="painel-fac" id="painel-fac">
+        <header><b>Por FAC</b><span id="qtd-fac" class="contador" style="background:#ede9fe;color:#5b21b6">0</span></header>
+        <div class="dica">FAC = Cabo-F#Primária. Do maior para o menor volume. Clique numa FAC para filtrar a grade.</div>
+        <div style="padding:8px 10px;border-bottom:1px solid #eef1f5">
+          <select id="fac-periodo" class="busca" style="width:100%;min-width:0">
+            <option value="dia">Abertos no dia exibido</option>
+            <option value="andamento">Em andamento agora</option>
+            <option value="tudo">Toda a base</option>
+          </select>
+        </div>
+        <div id="lista-fac" class="lista-fac"></div>
+      </aside>
     </div>
   </div>
 

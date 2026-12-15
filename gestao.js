@@ -288,7 +288,7 @@ function opcoesStatusHTML() {
     return SC.GRUPOS.map(grupo => {
         const itens = SC.LISTA.filter(s => s.grupo === grupo)
             .map(s => `<option value="${escaparHTML(s.nome)}">${escaparHTML(s.icone + " " + s.nome)}</option>`).join("");
-        return grupo === "Com Cabista" ? `<optgroup label="Com Cabista">${itens}</optgroup>` : itens;
+        return SC.GRUPOS_COM_SUB.includes(grupo) ? `<optgroup label="${escaparHTML(grupo)}">${itens}</optgroup>` : itens;
     }).join("");
 }
 
@@ -356,8 +356,7 @@ function normalizarStatus(status) {
 }
 
 function rotuloStatus(status) {
-    const s = normalizarStatus(status);
-    return (SC.grupo(s) === "Com Cabista" ? "Com Cabista · " : "") + s;
+    return SC.rotulo(status);
 }
 
 function filtrarOcorrencias(status, botao) {
@@ -446,7 +445,7 @@ function farolSla(item) {
     if (!['AST','Rede Externa'].includes(item.areaAtuacao) || !item.direcionadoEm) return null;
     const limite = item.areaAtuacao === 'AST' ? 48 : 72;
     const inicio = dataEmMs(item.direcionadoEm);
-    const encerrado = normalizarStatus(item.status) === 'Fechado';
+    const encerrado = ['Fechado','Reprovado'].includes(normalizarStatus(item.status));
     const fim = encerrado && item.encerradoEm ? dataEmMs(item.encerradoEm) : Date.now();
     if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return null;
     const horas = Math.max(0,(fim-inicio)/3600000);
@@ -523,6 +522,25 @@ function obterTelefoneWhatsApp(contato) {
     return telefone;
 }
 
+function montarMensagemReprovacao(item, texto) {
+    return [
+        "Olá" + (item.nome ? ", " + item.nome : "") + "!",
+        "",
+        "Seu acionamento " + obterIdOcorrencia(item) + " no Projeto Cabista foi *REPROVADO* na Triagem Vivo.",
+        item.tipoFalha ? "Tipo de falha: " + item.tipoFalha : "",
+        item.cluster ? "Cluster: " + item.cluster + (item.at ? " · AT " + item.at : "") : "",
+        "",
+        "*Motivo da reprovação:*",
+        texto
+    ].filter((linha, i, arr) => linha !== "" || arr[i - 1] !== "").join("\n");
+}
+
+function obterLinkWhatsAppReprovacao(item, texto) {
+    const telefone = obterTelefoneWhatsApp(item.contato);
+    if (!telefone) return null;
+    return "https://wa.me/" + telefone + "?text=" + encodeURIComponent(montarMensagemReprovacao(item, texto));
+}
+
 function obterLinkWhatsApp(item) {
     const telefone = obterTelefoneWhatsApp(item.contato);
 
@@ -577,9 +595,7 @@ function atualizarFiltrosDetalhados() {
 
 function ocorrenciasFiltradas(incluirStatus = true) {
     return ocorrenciasDaVisao().filter(item =>
-        (!incluirStatus || filtroAtual === "todos" ||
-            (filtroAtual === "Com Cabista" ? SC.grupo(item.status) === "Com Cabista"
-                : normalizarStatus(item.status) === normalizarStatus(filtroAtual))) &&
+        (!incluirStatus || SC.passaFiltro(item.status, filtroAtual)) &&
         (!filtrosDetalhados.cluster || item.cluster === filtrosDetalhados.cluster) &&
         (!filtrosDetalhados.at || item.at === filtrosDetalhados.at) &&
         (!filtrosDetalhados.responsavel || item.responsavelTratativa === filtrosDetalhados.responsavel)
@@ -590,13 +606,14 @@ function atualizarIndicadores() {
     const base = ocorrenciasFiltradas(false);
     const painel = document.getElementById("painel-indicadores");
     if (!painel) return;
-    const itens = [["Total",base.length],
-        ["Em aberto", base.filter(i => normalizarStatus(i.status) === "Em aberto").length],
-        ["Com Cabista", base.filter(i => SC.grupo(i.status) === "Com Cabista").length],
-        ...SC.LISTA.filter(s => s.grupo === "Com Cabista").map(s =>
-            ["· " + s.nome, base.filter(i => normalizarStatus(i.status) === s.nome).length]),
-        ...["Não produtiva","Aberto suspeita","Fechado"].map(status =>
-            [status, base.filter(i => normalizarStatus(i.status) === status).length])];
+    // Um indicador por grupo; grupos com subestados mostram também cada subestado
+    const itens = [["Total",base.length]];
+    for (const grupo of SC.GRUPOS) {
+        const subs = SC.LISTA.filter(s => s.grupo === grupo);
+        itens.push([grupo, base.filter(i => SC.grupo(i.status) === grupo).length]);
+        if (subs.length > 1) subs.forEach(s =>
+            itens.push(["· " + s.nome, base.filter(i => normalizarStatus(i.status) === s.nome).length]));
+    }
     painel.replaceChildren();
     for (const [rotulo, valor] of itens) {
         const bloco = document.createElement("div");
@@ -796,7 +813,14 @@ function renderizarLista() {
                         ${escaparHTML(
                             item.etaCabistaNome || item.responsavelTratativa || "Não atribuído"
                         )}
+                        ${item.etaCabistaOrigemNome ? `<br><small>Cabista de origem: ${escaparHTML(item.etaCabistaOrigemNome)}</small>` : ""}
                     </p>
+                    ${item.fotoFechamentoEm ? `
+                    <p style="margin-bottom:8px;"><button type="button" class="btn-ver-foto-fechamento" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;">📷 Ver foto da caixa com sinal</button></p>` : ""}
+                    ${normalizarStatus(item.status) === "Reprovado" && item.triagemTexto ? `
+                    <p style="font-size:0.9rem;color:#881337;background:#fff1f2;border:1px solid #fecdd3;border-radius:6px;padding:8px;margin-bottom:8px;">
+                        <strong>Reprovado na Triagem Vivo:</strong> ${escaparHTML(item.triagemTexto)}
+                    </p>` : ""}
 
                     <div style="
                         display:flex;
@@ -870,6 +894,9 @@ function renderizarLista() {
         const confirmarTratativa = card.querySelector(".btn-confirmar-tratativa");
         const cancelarTratativa = card.querySelector(".btn-cancelar-tratativa");
         const painelJustificativa = card.querySelector(".justificativa-encerramento");
+        const botaoVerFoto = card.querySelector(".btn-ver-foto-fechamento");
+        if (botaoVerFoto) botaoVerFoto.addEventListener("click", () =>
+            SC.verFotoFechamento(db, item.docId, obterIdOcorrencia(item)));
         const textoJustificativa = card.querySelector(".input-justificativa");
         const confirmarEncerramento = card.querySelector(".btn-confirmar-encerramento");
 
@@ -900,7 +927,9 @@ function renderizarLista() {
         confirmarEncerramento.addEventListener("click", async () => {
             const justificativa = textoJustificativa.value.trim();
             if (!justificativa) return alert("A justificativa é obrigatória.");
-            if (await salvarAlteracao("Fechado", { motivo: justificativa })) fecharPaineis();
+            const foto = await SC.pedirFotoFechamento(obterIdOcorrencia(item));
+            if (!foto) return alert("Fechamento cancelado: a foto da caixa com sinal é obrigatória.");
+            if (await salvarAlteracao("Fechado", { motivo: justificativa, foto })) fecharPaineis();
         });
          const historico = card.querySelector(".historico-justificativa");
          if (item.justificativaEncerramento) historico.textContent =
@@ -934,7 +963,7 @@ function renderizarLista() {
                 await salvarAlteracao("Em aberto");
                 return;
             }
-            const precisaCabista = cfg.cabista && !item.etaCabistaId;
+            const precisaCabista = cfg.cabista && (!item.etaCabistaId || item.etaCabistaId === SC.SUSPEITAS.id);
             if (!precisaCabista && !cfg.motivo) {
                 await salvarAlteracao(novoStatus);
                 return;
@@ -967,7 +996,20 @@ function renderizarLista() {
                 inputMotivo.focus();
                 return;
             }
-            if (await salvarAlteracao(novoStatus, { cabista, motivo })) fecharPaineis();
+            // Reprovado: abre o WhatsApp do técnico com o texto da triagem.
+            // A janela é aberta já no clique para o navegador não bloquear.
+            let janelaWhats = null;
+            if (novoStatus === "Reprovado") janelaWhats = window.open("about:blank", "_blank");
+            const ok = await salvarAlteracao(novoStatus, { cabista, motivo });
+            if (janelaWhats) {
+                const link = ok ? obterLinkWhatsAppReprovacao(item, motivo) : null;
+                if (link) janelaWhats.location.href = link;
+                else {
+                    janelaWhats.close();
+                    if (ok) alert("Reprovado salvo, mas o telefone do técnico é inválido para WhatsApp: " + (item.contato || "não informado"));
+                }
+            }
+            if (ok) fecharPaineis();
         });
 
         cancelarTratativa.addEventListener("click", () => {
@@ -1150,7 +1192,13 @@ async function mudarStatus(docId, novoStatus, dadosOcorrencia, opcoes = {}) {
 
     try {
         // Mesma gravação usada pelo ETA do Cabista (status-comum.js)
+        // A foto do fechamento é gravada antes, para nenhum caso ficar fechado sem ela
+        if (opcoes.foto) {
+            await SC.salvarFotoFechamento(db, docId, opcoes.foto,
+                auth.currentUser.email || auth.currentUser.uid, firebase.firestore.FieldValue);
+        }
         const alteracoes = SC.montarAlteracao(dadosOcorrencia, novoStatus, {
+            comFoto: !!opcoes.foto,
             cabista: opcoes.cabista || null,
             motivo: opcoes.motivo || "",
             uid: auth.currentUser.uid,

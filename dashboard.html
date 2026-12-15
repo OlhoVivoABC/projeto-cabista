@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboards - Projeto Cabista</title>
+<link rel="icon" href="favicon.ico">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --roxo:#660099;--roxo-esc:#4a0072;--fundo:#f2f4f8;--borda:#e2e8f0;--texto:#0f172a;--suave:#64748b;
+  --barra:#7c3aed;--barra-fundo:#f1f5f9;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+body{background:var(--fundo);color:var(--texto);min-height:100vh}
+[hidden]{display:none!important}
+button,select{font:inherit}
+
+.login{max-width:380px;margin:80px auto;background:#fff;border-radius:14px;padding:30px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+.login h1{color:var(--roxo-esc);font-size:1.4rem;margin-bottom:4px}
+.login p{color:var(--suave);margin-bottom:20px;font-size:.92rem}
+.login label{display:block;font-weight:700;font-size:.85rem;margin:12px 0 5px}
+.login input{width:100%;padding:11px 12px;border:1px solid #d5dbe5;border-radius:8px;font-size:.95rem}
+.login button{width:100%;margin-top:20px;padding:12px;border:none;border-radius:8px;background:var(--roxo);color:#fff;font-weight:700;cursor:pointer}
+.login .erro{color:#b91c1c;font-size:.85rem;margin-top:12px;min-height:1em}
+.login a{display:inline-block;margin-top:16px;color:var(--roxo);font-size:.88rem}
+
+.topo{background:linear-gradient(135deg,var(--roxo-esc),var(--roxo));color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topo h1{font-size:1.2rem;margin-right:auto}
+.topo a,.topo button{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:7px;font-size:.85rem;font-weight:600;cursor:pointer}
+.topo .usuario{font-size:.82rem;opacity:.9}
+
+main{max-width:1280px;margin:0 auto;padding:16px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filtros select{padding:8px 10px;border:1px solid #d5dbe5;border-radius:8px;background:#fff;font-size:.88rem}
+.filtros .info{font-size:.8rem;color:var(--suave);margin-left:auto}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:12px 14px}
+.kpi .v{font-size:1.7rem;font-weight:800;line-height:1.1}
+.kpi .r{font-size:.78rem;color:var(--suave);margin-top:4px}
+
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:14px 16px;min-width:0}
+.cartao h2{font-size:.98rem;margin-bottom:2px}
+.cartao .sub{font-size:.76rem;color:var(--suave);margin-bottom:10px}
+.cartao .destaque{font-size:.86rem;margin-bottom:10px;padding:8px 10px;background:#f5f3ff;border-radius:8px;color:#3b0764}
+.cartao .destaque b{font-weight:800}
+
+/* Ranking em barras horizontais: rótulo | barra | valor (funciona também como tabela) */
+.ranking{width:100%;border-collapse:collapse;font-size:.83rem}
+.ranking td{padding:4px 0;vertical-align:middle}
+.ranking .pos{width:22px;color:var(--suave);font-size:.75rem}
+.ranking .rot{width:38%;padding-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0}
+.ranking .bar{padding-right:8px}
+.ranking .trilho{height:14px;background:var(--barra-fundo);border-radius:0 4px 4px 0;position:relative}
+.ranking .preench{height:14px;background:var(--barra);border-radius:0 4px 4px 0;min-width:3px}
+.ranking tr:hover .preench{filter:brightness(1.15)}
+.ranking tr:hover td{background:#fafaff}
+.ranking .val{width:46px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.ranking .pct{width:46px;text-align:right;color:var(--suave);font-size:.75rem;font-variant-numeric:tabular-nums}
+.mais{margin-top:8px;border:none;background:none;color:var(--roxo);font-weight:600;font-size:.8rem;cursor:pointer;padding:0}
+.vazio{color:var(--suave);font-size:.85rem;padding:16px 0;text-align:center}
+
+.tabela{width:100%;border-collapse:collapse;font-size:.82rem}
+.tabela th{text-align:left;font-size:.72rem;text-transform:uppercase;color:var(--suave);padding:6px 6px;border-bottom:1px solid var(--borda);white-space:nowrap}
+.tabela th.n,.tabela td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tabela td{padding:6px 6px;border-bottom:1px solid #f1f5f9}
+.tabela tr:first-child td{font-weight:700}
+.selo{display:inline-block;font-size:.7rem;padding:1px 7px;border-radius:999px;font-weight:700}
+.dica-tt{position:fixed;pointer-events:none;background:#0f172a;color:#fff;font-size:.78rem;padding:6px 9px;border-radius:6px;z-index:40;max-width:280px}
+.cartao.largo{grid-column:1/-1}
+@media (max-width:640px){.grade{grid-template-columns:1fr}.ranking .rot{width:45%}}
+</style>
+</head>
+<body>
+
+<section id="tela-login" class="login" hidden>
+  <h1>Dashboards</h1>
+  <p>Acesso da Gestão. Entre com o seu e-mail e senha.</p>
+  <form id="form-login">
+    <label for="login-email">E-mail</label>
+    <input id="login-email" type="email" autocomplete="username" required>
+    <label for="login-senha">Senha</label>
+    <input id="login-senha" type="password" autocomplete="current-password" required>
+    <button id="btn-login" type="submit">Entrar</button>
+    <p id="login-erro" class="erro" role="alert"></p>
+  </form>
+  <a href="index.html">← Voltar ao início</a>
+</section>
+
+<div id="app" hidden>
+  <div class="topo">
+    <h1>📈 Dashboards — Projeto Cabista</h1>
+    <span id="usuario-logado" class="usuario"></span>
+    <a href="index.html">Início</a>
+    <a href="gestao.html">Gestão</a>
+    <a href="eta.html">ETA</a>
+    <button id="btn-sair" type="button">Sair</button>
+  </div>
+  <main>
+    <div class="filtros">
+      <select id="f-periodo" aria-label="Período">
+        <option value="1">Hoje</option>
+        <option value="7">Últimos 7 dias</option>
+        <option value="30" selected>Últimos 30 dias</option>
+        <option value="0">Todo o período</option>
+      </select>
+      <select id="f-cluster" aria-label="Cluster"><option value="">Todos os clusters</option></select>
+      <select id="f-at" aria-label="AT"><option value="">Todas as ATs</option></select>
+      <span id="info" class="info"></span>
+    </div>
+
+    <div id="kpis" class="kpis"></div>
+
+    <div class="grade">
+      <section class="cartao">
+        <h2>FACs com mais aberturas</h2>
+        <div class="sub">FAC = Cabo-F#Primária</div>
+        <div id="r-fac"></div>
+      </section>
+      <section class="cartao">
+        <h2>Técnicos que mais abrem solicitações</h2>
+        <div class="sub">Quem lançou o acionamento</div>
+        <div id="r-tecnico"></div>
+      </section>
+      <section class="cartao largo">
+        <h2>Produtividade dos cabistas</h2>
+        <div class="sub">Ordenado por casos fechados. Tempo médio = do despacho ao fechamento.</div>
+        <div id="t-cabista"></div>
+      </section>
+      <section class="cartao">
+        <h2>Volume por AT</h2>
+        <div class="sub">Aberturas no período</div>
+        <div id="r-at"></div>
+      </section>
+      <section class="cartao">
+        <h2>Volume por cluster</h2>
+        <div class="sub">Aberturas no período</div>
+        <div id="r-cluster"></div>
+      </section>
+      <section class="cartao">
+        <h2>Tipos de falha</h2>
+        <div class="sub">Do mais frequente para o menos frequente</div>
+        <div id="r-falha"></div>
+      </section>
+      <section class="cartao">
+        <h2>Status atual</h2>
+        <div class="sub">Situação dos casos abertos no período</div>
+        <div id="r-status"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="tt" class="dica-tt" hidden></div>
+
+<script src="status-comum.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
