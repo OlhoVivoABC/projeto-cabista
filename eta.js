@@ -138,13 +138,8 @@ function enderecoCompleto(item) {
     return [l1, item.bairro, l2, item.cep ? "CEP " + item.cep : ""].filter(Boolean).join(" - ") || "Não informado";
 }
 
-// FAC = Cabo & "-F#" & Primária (mesma regra do Entrante: =O2&"-F#"&R2)
-function fac(item) {
-    const cabo = String(item.cabo ?? "").trim();
-    const primaria = String(item.primaria ?? "").trim();
-    if (!cabo && !primaria) return "";
-    return cabo + "-F#" + primaria;
-}
+// FAC completa = CNL + AT + "_" + cabo + "-F#" + primária (ex.: 11185DD_08-F#59)
+function fac(item) { return SC.fac(item); }
 
 function textoBusca(item) {
     return [idOcorrencia(item), fac(item), item.cluster, item.at, item.tipoFalha, item.tipoAtividade, item.nome,
@@ -260,6 +255,8 @@ async function iniciarSessao(usuario) {
     $("usuario-logado").textContent = (papel === "GESTOR" ? "Gestor" : "Cabista " + meuCabista.nome) + " — " + (usuario.email || "");
 
     if (papel === "GESTOR") {
+        // Tabela CNL por AT (coleção cnl_ats) para montar a FAC completa
+        SC.carregarCNL(db, true).then(() => renderizar());
         escutas.push(db.collection("cabistas").onSnapshot(s => {
             cabistas = s.docs.map(d => ({ id: d.id, ...d.data() }));
             renderizar();
@@ -405,7 +402,7 @@ function exportarBase() {
     const agora = Date.now();
     const colunas = [
         "ID", "Nº", "Data/Hora abertura", "Técnico (quem lançou)", "ID Técnico", "Contato técnico", "Matrícula",
-        "Cluster", "AT", "Tipo de Atividade", "PON da Atividade", "Cabo", "Primária", "FAC (Cabo-F#Primária)",
+        "Cluster", "AT", "CNL", "Tipo de Atividade", "PON da Atividade", "Cabo", "Primária", "FAC (CNL+AT_Cabo-F#Primária)",
         "Tipo de Falha", "Fotos no Zeus", "Manobra p/ Contagem", "Observações",
         "Status atual", "Grupo do status", "Cabista", "Cabista de origem (suspeita)", "Área de atuação",
         "Despachado ao cabista em", "Tempo com o cabista (min)", "Último status em", "Atualizado por", "Fim da atividade em",
@@ -427,7 +424,7 @@ function exportarBase() {
         return [
             idOcorrencia(item), item.numeroOcorrencia, item.dataHora || dataBR(aberturaMs(item)),
             item.nome, item.idTecnico, item.contato, item.matricula,
-            item.cluster, item.at, item.tipoAtividade, item.ponAtividade, item.cabo, item.primaria, fac(item),
+            item.cluster, item.at, SC.cnlDaAT(item.at), item.tipoAtividade, item.ponAtividade, item.cabo, item.primaria, fac(item),
             item.tipoFalha, item.fotosZeus, item.manobraContagem, item.observacoes,
             s, SC.grupo(s), item.etaCabistaNome || item.responsavelTratativa, item.etaCabistaOrigemNome, item.areaAtuacao,
             dataBR(desp), minutos, dataBR(paraMs(item.etaAtualizadoEm)), item.etaAtualizadoPor, dataBR(fimAtiv),

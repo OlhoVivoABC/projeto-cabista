@@ -275,6 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
         escutarOcorrenciasTempoReal();
         if (!restrito) {
             escutarCabistas();
+            SC.carregarCNL(db, true);
             await verificarPermissaoExclusao(usuario);
         }
     });
@@ -631,12 +632,12 @@ function exportarCSVVisao() {
     // Gestão Geral exporta todos os registros da visão; nas áreas, respeita os filtros.
     const itens = visaoAtual === "geral" ? listaGlobalOcorrencias : ocorrenciasFiltradas();
     if (!itens.length) return alert("Não existem ocorrências para exportar.");
-    const colunas = ["ID","Data/Hora","Técnico","Contato","Cluster","AT","Tipo de Atividade","Matrícula","PON da Atividade","Cabo","Primária","Fotos no Zeus","Manobra p/ Contagem","Tipo de Falha","Status",
+    const colunas = ["ID","Data/Hora","Técnico","Contato","Cluster","AT","Tipo de Atividade","Matrícula","PON da Atividade","Cabo","Primária","CNL","FAC (CNL+AT_Cabo-F#Primária)","Fotos no Zeus","Manobra p/ Contagem","Tipo de Falha","Status",
         "Responsável pela Tratativa","Observações","Latitude","Longitude","Área de Atuação",
         "Logradouro","Número","Bairro","Cidade","UF","CEP"];
     const valorSeguro = valor => '"' + String(valor ?? "").replace(/^[=+@\-\t\r]/,"'").replace(/"/g,'""') + '"';
     const linhas = itens.map(item => [obterIdOcorrencia(item),item.dataHora,item.nome,item.contato,
-        item.cluster,obterDescricaoAT(item),item.tipoAtividade,item.matricula,item.ponAtividade,item.cabo,item.primaria,item.fotosZeus,item.manobraContagem,item.tipoFalha,item.status,item.responsavelTratativa,
+        item.cluster,obterDescricaoAT(item),item.tipoAtividade,item.matricula,item.ponAtividade,item.cabo,item.primaria,SC.cnlDaAT(item.at),SC.fac(item),item.fotosZeus,item.manobraContagem,item.tipoFalha,item.status,item.responsavelTratativa,
         item.observacoes,item.lat,item.lng,item.areaAtuacao,item.logradouro,item.numero,item.bairro,
         item.cidade,item.uf,item.cep].map(valorSeguro).join(";"));
     const conteudo = "\uFEFF" + colunas.map(valorSeguro).join(";") + "\n" + linhas.join("\n") + "\n";

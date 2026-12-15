@@ -309,7 +309,114 @@
         }
     }
 
+    // ------------------------------------------------------
+    // CNL POR AT e FAC completa
+    // FAC = CNL + sigla da AT + "_" + cabo + "-F#" + primária
+    // Ex.: 11185 + DD + _08 + -F#59  ->  11185DD_08-F#59
+    // A tabela oficial fica no Firestore (coleção cnl_ats, um documento
+    // por sigla). Esta cópia serve para criar a coleção na primeira vez
+    // e para a FAC funcionar mesmo se a leitura falhar.
+    // ------------------------------------------------------
+    const CNL_PADRAO = {"AS": {"at": "Bairro Assunção", "cnl": "11548", "cluster": "ABC"},
+        "BA": {"at": "Bairro Alvarenga", "cnl": "11548", "cluster": "ABC"},
+        "BE": {"at": "Bairro Eldorado", "cnl": "11185", "cluster": "ABC"},
+        "BG": {"at": "Bairro Casa Grande", "cnl": "11185", "cluster": "ABC"},
+        "CB": {"at": "Castelo Branco", "cnl": "11548", "cluster": "ABC"},
+        "CM": {"at": "Camilopolis", "cnl": "11633", "cluster": "ABC"},
+        "CP": {"at": "Campestre", "cnl": "11633", "cluster": "ABC"},
+        "DD": {"at": "Diadema", "cnl": "11185", "cluster": "ABC"},
+        "DM": {"at": "Demarchi", "cnl": "11548", "cluster": "ABC"},
+        "FZ": {"at": "Ferrazópolis", "cnl": "11548", "cluster": "ABC"},
+        "HT": {"at": "Homero Thon", "cnl": "11633", "cluster": "ABC"},
+        "PI": {"at": "Pinheirinho", "cnl": "11633", "cluster": "ABC"},
+        "PL": {"at": "Planalto", "cnl": "11548", "cluster": "ABC"},
+        "PM": {"at": "Prestes Maia", "cnl": "11185", "cluster": "ABC"},
+        "PO": {"at": "Parque Oratório", "cnl": "11633", "cluster": "ABC"},
+        "PS": {"at": "Vila Pires", "cnl": "11633", "cluster": "ABC"},
+        "RG": {"at": "Riacho Grande", "cnl": "11873", "cluster": "ABC"},
+        "RR": {"at": "Rudge Ramos", "cnl": "11548", "cluster": "ABC"},
+        "SA": {"at": "Santo André", "cnl": "11633", "cluster": "ABC"},
+        "SB": {"at": "São Bernardo do Campo", "cnl": "11548", "cluster": "ABC"},
+        "SC": {"at": "São Caetano do Sul", "cnl": "11550", "cluster": "ABC"},
+        "ST": {"at": "Santa Teresinha", "cnl": "11633", "cluster": "ABC"},
+        "TM": {"at": "Santa Maria", "cnl": "11550", "cluster": "ABC"},
+        "UT": {"at": "Utinga", "cnl": "11633", "cluster": "ABC"},
+        "VD": {"at": "Vila Paulicéia Diadema", "cnl": "11185", "cluster": "ABC"},
+        "VG": {"at": "Vila Gerti", "cnl": "11550", "cluster": "ABC"},
+        "VM": {"at": "Vila Metalurgica", "cnl": "11633", "cluster": "ABC"},
+        "VP": {"at": "Vila Pauliceia", "cnl": "11548", "cluster": "ABC"},
+        "AB": {"at": "Assis Brasil", "cnl": "11370", "cluster": "Mogi das Cruzes"},
+        "AJ": {"at": "Aruja", "cnl": "11048", "cluster": "Mogi das Cruzes"},
+        "AO": {"at": "Arujazinho", "cnl": "11048", "cluster": "Mogi das Cruzes"},
+        "BC": {"at": "Bras Cubas", "cnl": "11381", "cluster": "Mogi das Cruzes"},
+        "BM": {"at": "Biritiba Mirim", "cnl": "11082", "cluster": "Mogi das Cruzes"},
+        "BP": {"at": "Bairro Palmeira", "cnl": "11641", "cluster": "Mogi das Cruzes"},
+        "BS": {"at": "Bom Sucesso", "cnl": "11300", "cluster": "Mogi das Cruzes"},
+        "FV": {"at": "Ferraz de Vasconcelos", "cnl": "11220", "cluster": "Mogi das Cruzes"},
+        "GM": {"at": "Guararema", "cnl": "11251", "cluster": "Mogi das Cruzes"},
+        "ID": {"at": "Jardim Industrial", "cnl": "11300", "cluster": "Mogi das Cruzes"},
+        "IT": {"at": "Itaquaquecetuba", "cnl": "11300", "cluster": "Mogi das Cruzes"},
+        "JI": {"at": "Jardim Itapeva", "cnl": "11370", "cluster": "Mogi das Cruzes"},
+        "JP": {"at": "Jardim São Pedro", "cnl": "11381", "cluster": "Mogi das Cruzes"},
+        "MA": {"at": "Maua", "cnl": "11370", "cluster": "Mogi das Cruzes"},
+        "MO": {"at": "Mogi das Cruzes", "cnl": "11381", "cluster": "Mogi das Cruzes"},
+        "PA": {"at": "Poa", "cnl": "11488", "cluster": "Mogi das Cruzes"},
+        "PG": {"at": "Ponte Grande", "cnl": "11381", "cluster": "Mogi das Cruzes"},
+        "PJ": {"at": "Papa João", "cnl": "11370", "cluster": "Mogi das Cruzes"},
+        "RP": {"at": "Ribeirão Pires", "cnl": "11528", "cluster": "Mogi das Cruzes"},
+        "SM": {"at": "Sonia Maria", "cnl": "11370", "cluster": "Mogi das Cruzes"},
+        "SZ": {"at": "Suzano", "cnl": "11641", "cluster": "Mogi das Cruzes"},
+        "VE": {"at": "Vila Emilia", "cnl": "11641", "cluster": "Mogi das Cruzes"},
+        "VJ": {"at": "Vila Japão", "cnl": "11300", "cluster": "Mogi das Cruzes"}};
+    const mapaCNL = {};
+    Object.entries(CNL_PADRAO).forEach(([sigla, d]) => { mapaCNL[sigla] = d.cnl; });
+
+    function cnlDaAT(at) {
+        return mapaCNL[String(at || "").trim().toUpperCase()] || "";
+    }
+
+    function fac(item) {
+        const at = String(item.at || "").trim().toUpperCase();
+        let cabo = String(item.cabo ?? "").trim();
+        const primaria = String(item.primaria ?? "").trim();
+        if (!cabo && !primaria) return "";
+        let base;
+        if (/^\d{4,6}[A-Z]{2}_/i.test(cabo)) {
+            base = cabo.toUpperCase();                 // já veio completo (ex.: 11185DD_08)
+        } else {
+            if (/^\d$/.test(cabo)) cabo = "0" + cabo;  // 8 -> 08
+            base = cnlDaAT(at) + at + "_" + cabo;
+        }
+        return base + "-F#" + primaria;
+    }
+
+    // Lê a tabela do Firestore; se a coleção ainda estiver vazia e quem
+    // está logado for da Gestão, grava a tabela padrão (uma vez só).
+    async function carregarCNL(db, podeGravar) {
+        try {
+            const snap = await db.collection("cnl_ats").get();
+            if (snap.empty) {
+                if (!podeGravar) return false;
+                const lote = db.batch();
+                Object.entries(CNL_PADRAO).forEach(([sigla, d]) => {
+                    lote.set(db.collection("cnl_ats").doc(sigla), { sigla, at: d.at, cluster: d.cluster, cnl: d.cnl });
+                });
+                await lote.commit();
+                return true;
+            }
+            snap.docs.forEach(doc => {
+                const d = doc.data();
+                if (d && d.cnl) mapaCNL[String(d.sigla || doc.id).toUpperCase()] = String(d.cnl);
+            });
+            return true;
+        } catch (e) {
+            console.warn("Tabela CNL do Firestore indisponível; usando a tabela padrão.", e.code || e.message);
+            return false;
+        }
+    }
+
     window.StatusCabista = {
+        CNL_PADRAO, cnlDaAT, fac, carregarCNL,
         TITULO_FOTO, pedirFotoFechamento, salvarFotoFechamento, verFotoFechamento,
         LISTA, POR_NOME, GRUPOS, GRUPOS_COM_SUB, SUSPEITAS, SEM_CABISTA,
         ehTriagem, rotulo, passaFiltro,

@@ -53,13 +53,8 @@ function aberturaMs(item) {
     return paraMs(item.criadoEm) || paraMs(item.dataHora) || paraMs(item.data_hora);
 }
 
-// FAC = Cabo & "-F#" & Primária (mesma regra do Entrante e do ETA)
-function fac(item) {
-    const cabo = String(item.cabo ?? "").trim();
-    const primaria = String(item.primaria ?? "").trim();
-    if (!cabo && !primaria) return "";
-    return cabo + "-F#" + primaria;
-}
+// FAC completa = CNL + AT + "_" + cabo + "-F#" + primária (ex.: 11185DD_08-F#59)
+function fac(item) { return SC.fac(item); }
 
 function texto(v, vazio) {
     const t = String(v ?? "").trim();
@@ -111,6 +106,7 @@ function iniciar(usuario) {
     }
     $("app").hidden = false;
     $("usuario-logado").textContent = usuario.email || "";
+    SC.carregarCNL(db, true).then(() => { if (ocorrencias.length) renderizar(); });
     cancelar = db.collection("ocorrencias").onSnapshot(snap => {
         ocorrencias = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         preencherFiltros();
