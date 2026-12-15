@@ -24,25 +24,11 @@ const GESTORES_AUTORIZADOS = new Set([
 ]);
 
 const AREAS = ["Rede Externa", "AST", "Qualidade"];
-// Tabela de status do ETA. "grupo" agrupa os subestados de "Com Cabista".
-// fim: true -> a barra para de crescer (atividade encerrada para o cabista).
-// motivo: texto obrigatório ao escolher o status.
-const STATUS = [
-    { nome: "Na agenda",       grupo: "Com Cabista", icone: "📅", fundo: "#facc15", borda: "#ca8a04", texto: "#3f2d00" },
-    { nome: "Em deslocamento", grupo: "Com Cabista", icone: "🚗", fundo: "#bef264", borda: "#65a30d", texto: "#1a2e05" },
-    { nome: "No local",        grupo: "Com Cabista", icone: "📍", fundo: "#22c55e", borda: "#15803d", texto: "#052e16" },
-    { nome: "Em testes",       grupo: "Com Cabista", icone: "🔧", fundo: "#0d9488", borda: "#115e59", texto: "#ffffff" },
-    { nome: "Não produtiva",   grupo: "Não produtiva", icone: "⛔", fundo: "#ef4444", borda: "#b91c1c", texto: "#ffffff", fim: true,
-      motivo: "Motivo da não produtiva (obrigatório):" },
-    { nome: "Aberto suspeita", grupo: "Aberto suspeita", icone: "⚠️", fundo: "#fb923c", borda: "#c2410c", texto: "#431407",
-      motivo: "Descreva a suspeita (obrigatório):" },
-    { nome: "Fechado",         grupo: "Fechado", icone: "✔", fundo: "#3b82f6", borda: "#1d4ed8", texto: "#ffffff", fim: true,
-      motivo: "Justificativa de encerramento (obrigatória):" }
-];
+// Status vêm do arquivo comum (status-comum.js), o mesmo usado pela Gestão.
+const SC = window.StatusCabista;
+const STATUS = SC.LISTA.filter(s => s.nome !== "Em aberto");
 const STATUS_ETA = STATUS.map(s => s.nome);
-const STATUS_POR_NOME = Object.fromEntries(STATUS.map(s => [s.nome, s]));
-// Nomes antigos gravados na primeira versão da tela
-const STATUS_LEGADO = { "Despachado": "Na agenda", "Em tratativa": "No local", "Suspeita": "Aberto suspeita" };
+const STATUS_POR_NOME = SC.POR_NOME;
 const HORA_INI = 5;     // primeira hora da grade
 const HORA_FIM = 24;    // última hora da grade (exclusiva)
 const TURNO_INI = 7;    // fora do turno fica pontilhado
@@ -113,44 +99,19 @@ function idOcorrencia(item) {
     return n ? "#OCOR-" + n.padStart(4, "0") : "#" + item.docId;
 }
 
-function normalizarStatus(status) {
-    const t = String(status || "Em aberto").trim().toLowerCase();
-    if (t === "em tratativa" || t === "em tratamento") return "Em tratativa";
-    if (t === "fechado" || t === "concluído" || t === "concluido") return "Fechado";
-    if (t === "improcedente") return "Improcedente";
-    return "Em aberto";
-}
+function normalizarStatus(status) { return SC.normalizar(status); }
 
-// Status que a tela mostra. Se a Gestão encerrou direto, a atividade aparece como Fechado.
-function statusVisual(item) {
-    const principal = normalizarStatus(item.status);
-    if (principal === "Fechado" || principal === "Improcedente") return "Fechado";
-    const s = STATUS_LEGADO[item.etaStatus] || item.etaStatus;
-    return STATUS_ETA.includes(s) ? s : "Na agenda";
-}
+// Status único da ocorrência (o mesmo que aparece na Gestão)
+function statusVisual(item) { return SC.normalizar(item.status); }
 
-function classeStatus(s) {
-    return "st-" + s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-}
+function classeStatus(s) { return SC.classe(s); }
 
 function ehFim(s) { return !!(STATUS_POR_NOME[s] && STATUS_POR_NOME[s].fim); }
 
-// Gera as cores de barras, selos, cartões e botões a partir da tabela STATUS
-(function aplicarCoresStatus() {
-    const css = STATUS.map(s => {
-        const c = classeStatus(s.nome);
-        return `.ativ.${c}{background:${s.fundo};border-color:${s.borda};color:${s.texto}}
-.selo.${c}{background:${s.fundo};color:${s.texto}}
-.card-cab.${c}{border-left-color:${s.fundo}}
-.botoes-status button.${c}{background:${s.fundo}22;border-color:${s.borda};color:#0f172a}`;
-    }).join("\n");
-    const el = document.createElement("style");
-    el.textContent = css;
-    document.head.append(el);
-})();
+SC.aplicarCores();
 
 function ehPendente(item) {
-    return !item.etaStatus && normalizarStatus(item.status) === "Em aberto";
+    return statusVisual(item) === "Em aberto";
 }
 
 function aberturaMs(item) {
@@ -345,7 +306,7 @@ function atividadesDoDia() {
     const fim = ini + 24 * 3600e3;
     const agora = Date.now();
     return ocorrencias.filter(item => {
-        if (!item.etaStatus || !item.etaCabistaId) return false;
+        if (!item.etaCabistaId || statusVisual(item) === "Em aberto") return false;
         const a = inicioMs(item);
         if (!a || a >= fim) return false;
         const b = fimMs(item) || Math.min(agora, fim);
@@ -510,7 +471,7 @@ function renderizarCabista() {
     $("titulo-caixa").textContent = "Caixa de " + meuCabista.nome;
     const hojeIni = inicioDoDia(new Date()).getTime();
     const lista = ocorrencias
-        .filter(i => i.etaStatus && (!ehFim(statusVisual(i)) || (fimMs(i) || 0) >= hojeIni))
+        .filter(i => statusVisual(i) !== "Em aberto" && (!ehFim(statusVisual(i)) || (fimMs(i) || 0) >= hojeIni))
         .sort((a, b) => {
             const ordem = s => ehFim(s) ? 1 : 0;
             return ordem(statusVisual(a)) - ordem(statusVisual(b)) || (inicioMs(a) || 0) - (inicioMs(b) || 0);
@@ -583,8 +544,7 @@ function abrirDetalhe(docId) {
 
     const corpo = `
         <dl>
-            <dt>Status ETA</dt><dd>${esc(s)}</dd>
-            <dt>Status Gestão</dt><dd>${esc(normalizarStatus(item.status))}</dd>
+            <dt>Status</dt><dd>${esc(s === "Pendente" ? "Em aberto" : (STATUS_POR_NOME[s].grupo === "Com Cabista" ? "Com Cabista · " : "") + s)}</dd>
             <dt>Cabista</dt><dd>${esc(item.etaCabistaNome || "—")}</dd>
             <dt>Aberto em</dt><dd>${esc(dataHora(aberturaMs(item)))}</dd>
             <dt>Despachado</dt><dd>${esc(dataHora(paraMs(item.etaDespachadoEm)))}</dd>
@@ -701,41 +661,30 @@ async function executar(item, fn) {
         console.error("ETA:", e);
         avisar(e.code === "permission-denied"
             ? "Sem permissão para alterar esta ocorrência. Verifique as regras do Firebase."
-            : "Erro ao salvar: " + (e.message || e.code));
+            : (e.message || e.code));
         return false;
     } finally {
         emAndamento.delete(item.docId);
     }
 }
 
+function opcoesGravacao(extra = {}) {
+    return { uid: auth.currentUser ? auth.currentUser.uid : "", por: quemSou(), FV, ...extra };
+}
+
+async function gravar(item, novo, extra) {
+    return executar(item, async () => {
+        const alt = SC.montarAlteracao(item, novo, opcoesGravacao(extra));
+        await db.collection("ocorrencias").doc(item.docId).update(alt);
+    });
+}
+
 async function despachar(item, cab) {
     if (papel !== "GESTOR") return false;
-    const encerrado = ["Fechado", "Improcedente"].includes(normalizarStatus(item.status));
-    if (encerrado && !confirm(`${idOcorrencia(item)} está encerrada na Gestão. Reabrir e despachar para ${cab.nome}?`)) return false;
-    const agoraIso = new Date().toISOString();
-    const area = cab.area || item.areaAtuacao || "Rede Externa";
-    const alt = {
-        etaCabistaId: cab.id,
-        etaCabistaNome: cab.nome,
-        etaCabistaEmail: cab.email || "",
-        etaStatus: "Na agenda",
-        etaDespachadoEm: agoraIso,
-        etaFimEm: FV.delete(),
-        etaMotivo: FV.delete(),
-        etaAtualizadoEm: agoraIso,
-        etaAtualizadoPor: quemSou(),
-        etaFechadoEm: FV.delete(),
-        etaGrupo: "Com Cabista",
-        etaHistorico: registroHistorico(item.etaCabistaId ? "Transferido (Na agenda)" : "Na agenda", { cabista: cab.nome }),
-        // Espelho na Gestão
-        status: "Em tratativa",
-        responsavelTratativa: cab.nome,
-        areaAtuacao: area
-    };
-    if (item.areaAtuacao !== area || !item.direcionadoEm) alt.direcionadoEm = FV.serverTimestamp();
-    if (encerrado) alt.reabertoEm = FV.serverTimestamp();
-    const ok = await executar(item, () => db.collection("ocorrencias").doc(item.docId).update(alt));
-    if (ok) avisar(idOcorrencia(item) + " despachada para " + cab.nome + ".");
+    if (normalizarStatus(item.status) === "Fechado" &&
+        !confirm(`${idOcorrencia(item)} está fechada. Reabrir e despachar para ${cab.nome}?`)) return false;
+    const ok = await gravar(item, "Na agenda", { cabista: cab });
+    if (ok) avisar(idOcorrencia(item) + " despachada para " + cab.nome + " (Na agenda).");
     return ok;
 }
 
@@ -754,33 +703,10 @@ async function pedirEMudarStatus(item, novo) {
 
 async function mudarStatus(item, novo, obs) {
     const cfg = STATUS_POR_NOME[novo];
-    if (!cfg) return false;
+    if (!cfg || novo === "Em aberto") return false;
     if (papel === "CABISTA" && novo === "Na agenda") return false;
-    const agoraIso = new Date().toISOString();
-    const eraFechado = ["Fechado", "Improcedente"].includes(normalizarStatus(item.status));
-    const alt = {
-        etaStatus: novo,
-        etaGrupo: cfg.grupo,
-        etaAtualizadoEm: agoraIso,
-        etaAtualizadoPor: quemSou(),
-        etaMotivo: obs ? obs : FV.delete(),
-        etaFimEm: cfg.fim ? agoraIso : FV.delete(),
-        etaHistorico: registroHistorico(novo, obs ? { obs } : {})
-    };
-
-    if (novo === "Fechado") {
-        // Espelho na Gestão: fecha a ocorrência de verdade
-        alt.status = "Fechado";
-        alt.justificativaEncerramento = obs;
-        alt.encerradoEm = FV.serverTimestamp();
-        alt.encerradoPor = auth.currentUser.uid;
-    } else {
-        // Com Cabista, Não produtiva e Aberto suspeita seguem "Em tratativa" na Gestão
-        alt.status = "Em tratativa";
-        if (eraFechado) alt.reabertoEm = FV.serverTimestamp();
-    }
-
-    const ok = await executar(item, () => db.collection("ocorrencias").doc(item.docId).update(alt));
+    const eraFechado = normalizarStatus(item.status) === "Fechado";
+    const ok = await gravar(item, novo, { motivo: obs || "" });
     if (!ok) return false;
     avisar(idOcorrencia(item) + " → " + (cfg.grupo === "Com Cabista" ? "Com Cabista · " : "") + novo);
     if (novo === "Fechado" && !eraFechado) notificarTelegram(item);
@@ -789,28 +715,8 @@ async function mudarStatus(item, novo, obs) {
 
 async function devolver(item) {
     if (papel !== "GESTOR") return false;
-    const alt = {
-        etaStatus: FV.delete(),
-        etaCabistaId: FV.delete(),
-        etaCabistaNome: FV.delete(),
-        etaCabistaEmail: FV.delete(),
-        etaDespachadoEm: FV.delete(),
-        etaGrupo: FV.delete(),
-        etaMotivo: FV.delete(),
-        etaFimEm: FV.delete(),
-        etaTratativaEm: FV.delete(),
-        etaSuspeitaEm: FV.delete(),
-        etaSuspeitaObs: FV.delete(),
-        etaFechadoEm: FV.delete(),
-        etaAtualizadoEm: new Date().toISOString(),
-        etaAtualizadoPor: quemSou(),
-        etaHistorico: registroHistorico("Em aberto (devolvido)", { cabista: item.etaCabistaNome || "" }),
-        status: "Em aberto",
-        responsavelTratativa: FV.delete()
-    };
-    if (["Fechado", "Improcedente"].includes(normalizarStatus(item.status))) alt.reabertoEm = FV.serverTimestamp();
-    const ok = await executar(item, () => db.collection("ocorrencias").doc(item.docId).update(alt));
-    if (ok) avisar(idOcorrencia(item) + " voltou para os pendentes.");
+    const ok = await gravar(item, "Em aberto", {});
+    if (ok) avisar(idOcorrencia(item) + " voltou para Em aberto.");
     return ok;
 }
 

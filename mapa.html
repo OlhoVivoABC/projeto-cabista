@@ -108,9 +108,15 @@
             <select id="f-status" aria-label="Status">
                 <option value="">Todos os status</option>
                 <option value="Em aberto">Em aberto</option>
-                <option value="Em tratativa">Em tratativa</option>
+                <optgroup label="Com Cabista">
+                    <option value="Na agenda">Na agenda</option>
+                    <option value="Em deslocamento">Em deslocamento</option>
+                    <option value="No local">No local</option>
+                    <option value="Em testes">Em testes</option>
+                </optgroup>
+                <option value="Não produtiva">Não produtiva</option>
+                <option value="Aberto suspeita">Aberto suspeita</option>
                 <option value="Fechado">Fechado</option>
-                <option value="Improcedente">Improcedente</option>
             </select>
             <select id="f-cluster" aria-label="Cluster">
                 <option value="">Todos os clusters</option>
@@ -127,6 +133,7 @@
         </div>
     </main>
 
+    <script src="status-comum.js"></script>
     <script src="mapa.js"></script>
 </body>
 </html>

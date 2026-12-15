@@ -278,6 +278,9 @@
         .abas-area { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
         .aba-area { border:1px solid #cbd5e1; border-radius:8px; padding:11px 16px; background:#fff; cursor:pointer; font-weight:bold; }
         .aba-area.ativa { background:#660099; color:white; border-color:#660099; }
+        .painel-eta { flex-wrap: wrap; }
+        .painel-eta select, .painel-eta textarea { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; margin: 4px 0 8px; }
+        .painel-eta textarea { min-height: 70px; }
         .painel-indicadores { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; margin:14px 0; }
         .indicador { border:1px solid #e2e8f0; border-radius:9px; padding:12px; background:#f8fafc; }
         .indicador strong { display:block; font-size:1.45rem; color:#660099; }
@@ -383,10 +386,15 @@
         </div>
         <div class="filters">
             <button class="filter-btn active" onclick="filtrarOcorrencias('todos', this)">Todos</button>
-            <button class="filter-btn" onclick="filtrarOcorrencias('Em aberto', this)">Em Aberto</button>
-            <button class="filter-btn" onclick="filtrarOcorrencias('Em tratativa', this)">Em Tratativa</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Em aberto', this)">Em aberto</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Com Cabista', this)">Com Cabista</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Na agenda', this)">· Na agenda</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Em deslocamento', this)">· Em deslocamento</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('No local', this)">· No local</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Em testes', this)">· Em testes</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Não produtiva', this)">Não produtiva</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Aberto suspeita', this)">Aberto suspeita</button>
             <button class="filter-btn" onclick="filtrarOcorrencias('Fechado', this)">Fechado</button>
-            <button class="filter-btn" onclick="filtrarOcorrencias('Improcedente', this)">Improcedente</button>
         </div>
 
         <div id="lista-ocorrencias">
@@ -398,7 +406,8 @@
     </div>
 
     <!-- Lógica da Gestão -->
-<script src="gestao.js"></script>
+<script src="status-comum.js"></script>
+    <script src="gestao.js"></script>
 <script src="pesquisa-ocorrencias.js"></script>
 <script src="menu-administrativo.js"></script>
 

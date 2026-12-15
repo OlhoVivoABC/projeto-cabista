@@ -273,9 +273,40 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("usuario-logado").textContent =
             (restrito ? "Área: " + visaoAtual : "Gestor") + " — " + (usuario.email || "");
         escutarOcorrenciasTempoReal();
-        if (!restrito) await verificarPermissaoExclusao(usuario);
+        if (!restrito) {
+            escutarCabistas();
+            await verificarPermissaoExclusao(usuario);
+        }
     });
 });
+
+// ======================================================
+// STATUS E CABISTAS (compartilhados com o ETA)
+// ======================================================
+
+function opcoesStatusHTML() {
+    return SC.GRUPOS.map(grupo => {
+        const itens = SC.LISTA.filter(s => s.grupo === grupo)
+            .map(s => `<option value="${escaparHTML(s.nome)}">${escaparHTML(s.icone + " " + s.nome)}</option>`).join("");
+        return grupo === "Com Cabista" ? `<optgroup label="Com Cabista">${itens}</optgroup>` : itens;
+    }).join("");
+}
+
+function preencherSeletorCabistas(seletor, atual) {
+    const ativos = listaCabistas.filter(c => c.ativo !== false)
+        .sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    seletor.innerHTML = '<option value="">Selecione o cabista…</option>' +
+        ativos.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join("");
+    seletor.value = atual || "";
+}
+
+function escutarCabistas() {
+    if (cancelarEscutaCabistas) cancelarEscutaCabistas();
+    cancelarEscutaCabistas = db.collection("cabistas").onSnapshot(
+        snap => { listaCabistas = snap.docs.map(d => ({ id: d.id, ...d.data() })); },
+        erro => console.error("Cabistas:", erro)
+    );
+}
 
 // ======================================================
 // FIRESTORE — OCORRÊNCIAS EM TEMPO REAL
@@ -314,23 +345,19 @@ function escutarOcorrenciasTempoReal() {
 // FILTROS
 // ======================================================
 
+// Status únicos (status-comum.js) — os mesmos do ETA do Cabista.
+const SC = window.StatusCabista;
+SC.aplicarCores();
+let listaCabistas = [];
+let cancelarEscutaCabistas = null;
+
 function normalizarStatus(status) {
-    const texto = String(status || "Em aberto").trim().toLowerCase();
+    return SC.normalizar(status);
+}
 
-    if (texto === "em tratativa" || texto === "em tratamento") {
-        return "Em tratativa";
-    }
-
-    if (texto === "fechado" || texto === "concluído" ||
-        texto === "concluido") {
-        return "Fechado";
-    }
-
-    if (texto === "improcedente") {
-        return "Improcedente";
-    }
-
-    return "Em aberto";
+function rotuloStatus(status) {
+    const s = normalizarStatus(status);
+    return (SC.grupo(s) === "Com Cabista" ? "Com Cabista · " : "") + s;
 }
 
 function filtrarOcorrencias(status, botao) {
@@ -419,7 +446,7 @@ function farolSla(item) {
     if (!['AST','Rede Externa'].includes(item.areaAtuacao) || !item.direcionadoEm) return null;
     const limite = item.areaAtuacao === 'AST' ? 48 : 72;
     const inicio = dataEmMs(item.direcionadoEm);
-    const encerrado = ['Fechado','Improcedente'].includes(normalizarStatus(item.status));
+    const encerrado = normalizarStatus(item.status) === 'Fechado';
     const fim = encerrado && item.encerradoEm ? dataEmMs(item.encerradoEm) : Date.now();
     if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return null;
     const horas = Math.max(0,(fim-inicio)/3600000);
@@ -550,7 +577,9 @@ function atualizarFiltrosDetalhados() {
 
 function ocorrenciasFiltradas(incluirStatus = true) {
     return ocorrenciasDaVisao().filter(item =>
-        (!incluirStatus || filtroAtual === "todos" || normalizarStatus(item.status) === normalizarStatus(filtroAtual)) &&
+        (!incluirStatus || filtroAtual === "todos" ||
+            (filtroAtual === "Com Cabista" ? SC.grupo(item.status) === "Com Cabista"
+                : normalizarStatus(item.status) === normalizarStatus(filtroAtual))) &&
         (!filtrosDetalhados.cluster || item.cluster === filtrosDetalhados.cluster) &&
         (!filtrosDetalhados.at || item.at === filtrosDetalhados.at) &&
         (!filtrosDetalhados.responsavel || item.responsavelTratativa === filtrosDetalhados.responsavel)
@@ -561,8 +590,13 @@ function atualizarIndicadores() {
     const base = ocorrenciasFiltradas(false);
     const painel = document.getElementById("painel-indicadores");
     if (!painel) return;
-    const itens = [["Total",base.length], ...["Em aberto","Em tratativa","Fechado","Improcedente"].map(status =>
-        [status,base.filter(item => normalizarStatus(item.status) === status).length])];
+    const itens = [["Total",base.length],
+        ["Em aberto", base.filter(i => normalizarStatus(i.status) === "Em aberto").length],
+        ["Com Cabista", base.filter(i => SC.grupo(i.status) === "Com Cabista").length],
+        ...SC.LISTA.filter(s => s.grupo === "Com Cabista").map(s =>
+            ["· " + s.nome, base.filter(i => normalizarStatus(i.status) === s.nome).length]),
+        ...["Não produtiva","Aberto suspeita","Fechado"].map(status =>
+            [status, base.filter(i => normalizarStatus(i.status) === status).length])];
     painel.replaceChildren();
     for (const [rotulo, valor] of itens) {
         const bloco = document.createElement("div");
@@ -639,19 +673,7 @@ function renderizarLista() {
         const status = normalizarStatus(item.status);
         const id = obterIdOcorrencia(item);
 
-        let statusClass = "status-aberto";
-
-        if (status === "Em tratativa") {
-            statusClass = "status-tratativa";
-        }
-
-        if (status === "Fechado") {
-            statusClass = "status-fechado";
-        }
-
-        if (status === "Improcedente") {
-            statusClass = "status-improcedente";
-        }
+        const statusClass = SC.classe(status);
 
         const card = document.createElement("div");
         card.className = "ocorrencia-card";
@@ -673,7 +695,7 @@ function renderizarLista() {
                 </strong>
 
                 <span class="status-badge ${statusClass}">
-                    ${escaparHTML(status)}
+                    ${escaparHTML(SC.config(status).icone + " " + rotuloStatus(status))}
                 </span>
             </div>
 
@@ -770,9 +792,9 @@ function renderizarLista() {
                         color:#334155;
                         margin-bottom:8px;
                     ">
-                        <strong>Responsável pela Tratativa:</strong>
+                        <strong>Cabista:</strong>
                         ${escaparHTML(
-                            item.responsavelTratativa || "Não informado"
+                            item.etaCabistaNome || item.responsavelTratativa || "Não atribuído"
                         )}
                     </p>
 
@@ -801,52 +823,17 @@ function renderizarLista() {
                             font-size:0.85rem;
                             background:#fff;
                         ">
-                            <option value="Em aberto">
-                                Em aberto
-                            </option>
-                            <option value="Em tratativa">
-                                Em tratativa
-                            </option>
-                            <option value="Fechado">
-                                Fechado
-                            </option>
-                            <option value="Improcedente">
-                                Improcedente
-                            </option>
+                            ${opcoesStatusHTML()}
                         </select>
                     </div>
 
-                    <div class="responsavel-tratativa" hidden>
-                        <label>
-                            <strong>Responsável pela tratativa:</strong>
-                        </label>
-                        <label for="">Área de Atuação:</label>
-                        <select class="input-area-atuacao" aria-label="Área de Atuação">
-                            <option value="">Selecione a área</option>
-                            <option value="AST">AST</option>
-                            <option value="Rede Externa">Rede Externa</option>
-                            <option value="Qualidade">Qualidade</option>
-                        </select>
-                        <input
-                            class="input-responsavel"
-                            type="text"
-                            maxlength="120"
-                            autocomplete="off"
-                            placeholder="Nome do responsável"
-                        >
-                        <button
-                            type="button"
-                            class="btn-confirmar-tratativa"
-                        >
-                            Confirmar
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-cancelar-tratativa"
-                            style="background:#64748b;"
-                        >
-                            Cancelar
-                        </button>
+                    <div class="responsavel-tratativa painel-eta" hidden>
+                        <label class="rotulo-cabista"><strong>Cabista:</strong></label>
+                        <select class="input-cabista" aria-label="Cabista"></select>
+                        <label class="rotulo-motivo" hidden><strong>Motivo:</strong></label>
+                        <textarea class="input-motivo" maxlength="3000" hidden></textarea>
+                        <button type="button" class="btn-confirmar-tratativa">Confirmar</button>
+                        <button type="button" class="btn-cancelar-tratativa" style="background:#64748b;">Cancelar</button>
                     </div>
 
                      <div class="area-sla" style="margin:8px 0;"></div>
@@ -875,46 +862,46 @@ function renderizarLista() {
             seletor.disabled = true;
         }
 
-        const areaResponsavel = card.querySelector(".responsavel-tratativa");
-        const inputResponsavel = card.querySelector(".input-responsavel");
-        const inputAreaAtuacao = card.querySelector(".input-area-atuacao");
+        const areaResponsavel = card.querySelector(".painel-eta");
+        const seletorCabista = card.querySelector(".input-cabista");
+        const rotuloCabista = card.querySelector(".rotulo-cabista");
+        const rotuloMotivo = card.querySelector(".rotulo-motivo");
+        const inputMotivo = card.querySelector(".input-motivo");
         const confirmarTratativa = card.querySelector(".btn-confirmar-tratativa");
         const cancelarTratativa = card.querySelector(".btn-cancelar-tratativa");
+        const painelJustificativa = card.querySelector(".justificativa-encerramento");
+        const textoJustificativa = card.querySelector(".input-justificativa");
+        const confirmarEncerramento = card.querySelector(".btn-confirmar-encerramento");
 
-        const salvarAlteracao = async (novoStatus, responsavel = null, areaAtuacao = null) => {
+        const salvarAlteracao = async (novoStatus, opcoes = {}) => {
             seletor.disabled = true;
             confirmarTratativa.disabled = true;
+            confirmarEncerramento.disabled = true;
             try {
-                const sucesso = await mudarStatus(
-                    item.docId, novoStatus, item, responsavel, areaAtuacao
-                );
-                if (!sucesso) {
-                    seletor.value = status;
-                }
+                const sucesso = await mudarStatus(item.docId, novoStatus, item, opcoes);
+                if (!sucesso) seletor.value = status;
                 return sucesso;
             } finally {
                 seletor.disabled = false;
                 confirmarTratativa.disabled = false;
+                confirmarEncerramento.disabled = false;
             }
         };
 
-         const painelJustificativa = card.querySelector(".justificativa-encerramento");
-         const textoJustificativa = card.querySelector(".input-justificativa");
-         const confirmarEncerramento = card.querySelector(".btn-confirmar-encerramento");
-         card.querySelector(".btn-cancelar-encerramento").addEventListener("click", () => {
-             painelJustificativa.hidden = true;
-             seletor.value = status;
-         });
-         confirmarEncerramento.addEventListener("click", async () => {
-             const justificativa = textoJustificativa.value.trim();
-             if (!justificativa) return alert("A justificativa é obrigatória.");
-             confirmarEncerramento.disabled = true;
-             try {
-                 const sucesso = await mudarStatus(item.docId, seletor.value, item, null, null, justificativa);
-                 if (!sucesso) seletor.value = status;
-                 else painelJustificativa.hidden = true;
-             } finally { confirmarEncerramento.disabled = false; }
-         });
+        const fecharPaineis = () => {
+            areaResponsavel.hidden = true;
+            painelJustificativa.hidden = true;
+        };
+
+        card.querySelector(".btn-cancelar-encerramento").addEventListener("click", () => {
+            fecharPaineis();
+            seletor.value = status;
+        });
+        confirmarEncerramento.addEventListener("click", async () => {
+            const justificativa = textoJustificativa.value.trim();
+            if (!justificativa) return alert("A justificativa é obrigatória.");
+            if (await salvarAlteracao("Fechado", { motivo: justificativa })) fecharPaineis();
+        });
          const historico = card.querySelector(".historico-justificativa");
          if (item.justificativaEncerramento) historico.textContent =
              "Justificativa da Gestão: " + item.justificativaEncerramento;
@@ -926,56 +913,65 @@ function renderizarLista() {
                  ": " + sla.horas.toFixed(1).replace(".",",") + "h / " + sla.limite + "h";
              card.querySelector(".area-sla").append(tag);
          }
-         seletor.addEventListener("change", async () => {
+        seletor.addEventListener("change", async () => {
             const novoStatus = seletor.value;
+            fecharPaineis();
+            if (novoStatus === status) return;
+            const cfg = SC.POR_NOME[novoStatus];
 
-            if (novoStatus === "Em tratativa") {
-                inputResponsavel.value = item.responsavelTratativa || "";
-                inputAreaAtuacao.value = item.areaAtuacao || "";
-                areaResponsavel.hidden = false;
-                inputResponsavel.focus();
-                return;
-            }
-
-            areaResponsavel.hidden = true;
-            if (["Fechado", "Improcedente"].includes(novoStatus)) {
+            if (novoStatus === "Fechado") {
                 painelJustificativa.hidden = false;
-                card.querySelector(".rotulo-justificativa").textContent = novoStatus === "Improcedente"
-                    ? "Motivo da improcedência (obrigatório):" : "Serviço realizado / conclusão DOCA (obrigatório):";
+                card.querySelector(".rotulo-justificativa").textContent = cfg.motivo;
                 textoJustificativa.value = "";
                 textoJustificativa.focus();
                 return;
             }
-            painelJustificativa.hidden = true;
-            await salvarAlteracao(novoStatus);
+            if (novoStatus === "Em aberto") {
+                if (!confirm("Voltar " + obterIdOcorrencia(item) + " para Em aberto? O cabista será retirado.")) {
+                    seletor.value = status;
+                    return;
+                }
+                await salvarAlteracao("Em aberto");
+                return;
+            }
+            const precisaCabista = cfg.cabista && !item.etaCabistaId;
+            if (!precisaCabista && !cfg.motivo) {
+                await salvarAlteracao(novoStatus);
+                return;
+            }
+            // Painel: escolher cabista (se ainda não tiver) e/ou motivo
+            preencherSeletorCabistas(seletorCabista, item.etaCabistaId);
+            rotuloCabista.hidden = seletorCabista.hidden = !precisaCabista;
+            rotuloMotivo.hidden = inputMotivo.hidden = !cfg.motivo;
+            rotuloMotivo.textContent = cfg.motivo || "";
+            inputMotivo.value = "";
+            areaResponsavel.hidden = false;
+            (precisaCabista ? seletorCabista : inputMotivo).focus();
         });
 
         confirmarTratativa.addEventListener("click", async () => {
-            const responsavel = inputResponsavel.value.trim();
-            if (!responsavel) {
-                alert("Informe o responsável pela tratativa.");
-                inputResponsavel.focus();
+            const novoStatus = seletor.value;
+            const cfg = SC.POR_NOME[novoStatus];
+            let cabista = null;
+            if (!seletorCabista.hidden) {
+                cabista = listaCabistas.find(c => c.id === seletorCabista.value) || null;
+                if (!cabista) {
+                    alert(listaCabistas.length ? "Escolha o cabista." :
+                        "Nenhum cabista cadastrado. Cadastre na tela ETA do Cabista.");
+                    return;
+                }
+            }
+            const motivo = inputMotivo.hidden ? "" : inputMotivo.value.trim();
+            if (cfg.motivo && !motivo) {
+                alert("Preencha o motivo.");
+                inputMotivo.focus();
                 return;
             }
-            const areaAtuacao = inputAreaAtuacao.value;
-            if (!areaAtuacao) {
-                alert("Selecione a Área de Atuação: AST, Rede Externa ou Qualidade.");
-                inputAreaAtuacao.focus();
-                return;
-            }
-            const sucesso = await salvarAlteracao("Em tratativa", responsavel, areaAtuacao);
-            if (sucesso) areaResponsavel.hidden = true;
-        });
-
-        inputResponsavel.addEventListener("keydown", (evento) => {
-            if (evento.key === "Enter") {
-                evento.preventDefault();
-                confirmarTratativa.click();
-            }
+            if (await salvarAlteracao(novoStatus, { cabista, motivo })) fecharPaineis();
         });
 
         cancelarTratativa.addEventListener("click", () => {
-            areaResponsavel.hidden = true;
+            fecharPaineis();
             seletor.value = status;
         });
 
@@ -1029,7 +1025,7 @@ function renderizarLista() {
              email.href = linkEmail(item);
              areaAcoes.appendChild(email);
          }
-        if (status === "Fechado" || status === "Improcedente") {
+        if (status === "Fechado") {
             const areaWhatsApp =
                 card.querySelector(".area-whatsapp");
 
@@ -1138,7 +1134,7 @@ async function notificarTelegram(docId) {
 // ALTERAÇÃO DE STATUS
 // ======================================================
 
-async function mudarStatus(docId, novoStatus, dadosOcorrencia, responsavel = null, areaAtuacao = null, justificativa = null) {
+async function mudarStatus(docId, novoStatus, dadosOcorrencia, opcoes = {}) {
     if (operacoesEmAndamento.has(docId)) {
         return false;
     }
@@ -1153,32 +1149,15 @@ async function mudarStatus(docId, novoStatus, dadosOcorrencia, responsavel = nul
     let statusSalvo = false;
 
     try {
-         const alteracoes = { status: novoStatus };
-         if (["Fechado", "Improcedente"].includes(novoStatus)) {
-             const motivo = String(justificativa || "").trim();
-             if (!motivo) throw new Error("Justificativa de encerramento obrigatória.");
-             alteracoes.justificativaEncerramento = motivo;
-             alteracoes.encerradoEm = firebase.firestore.FieldValue.serverTimestamp();
-             alteracoes.encerradoPor = auth.currentUser.uid;
-         }
-        if (novoStatus === "Em tratativa") {
-            const nome = String(responsavel || "").trim();
-            if (!nome) throw new Error("Responsável pela tratativa é obrigatório.");
-            if (!["AST", "Rede Externa", "Qualidade"].includes(areaAtuacao)) {
-                throw new Error("Área de Atuação é obrigatória: AST, Rede Externa ou Qualidade.");
-            }
-            alteracoes.responsavelTratativa = nome;
-             alteracoes.areaAtuacao = areaAtuacao;
-             if (dadosOcorrencia.areaAtuacao !== areaAtuacao || !dadosOcorrencia.direcionadoEm) {
-                 alteracoes.direcionadoEm = firebase.firestore.FieldValue.serverTimestamp();
-             }
-        }
-
-         if (!["Fechado", "Improcedente"].includes(novoStatus) &&
-             ["Fechado", "Improcedente"].includes(normalizarStatus(dadosOcorrencia.status))) {
-             alteracoes.reabertoEm = firebase.firestore.FieldValue.serverTimestamp();
-         }
-         await db.collection("ocorrencias")
+        // Mesma gravação usada pelo ETA do Cabista (status-comum.js)
+        const alteracoes = SC.montarAlteracao(dadosOcorrencia, novoStatus, {
+            cabista: opcoes.cabista || null,
+            motivo: opcoes.motivo || "",
+            uid: auth.currentUser.uid,
+            por: auth.currentUser.email || auth.currentUser.uid,
+            FV: firebase.firestore.FieldValue
+        });
+        await db.collection("ocorrencias")
             .doc(docId)
             .update(alteracoes);
 
@@ -1192,7 +1171,7 @@ async function mudarStatus(docId, novoStatus, dadosOcorrencia, responsavel = nul
 
         if (
             novoStatus === "Fechado" &&
-            dadosOcorrencia.status !== "Fechado"
+            normalizarStatus(dadosOcorrencia.status) !== "Fechado"
         ) {
             try {
                 const resultado = await notificarTelegram(docId);

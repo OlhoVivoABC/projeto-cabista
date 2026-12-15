@@ -47,11 +47,8 @@ function escaparHTML(texto) {
 }
 
 function normalizarStatus(status) {
-    const t = String(status || "Em aberto").trim().toLowerCase();
-    if (t === "em tratativa" || t === "em tratamento") return "Em tratativa";
-    if (t === "fechado" || t === "concluído" || t === "concluido") return "Fechado";
-    if (t === "improcedente") return "Improcedente";
-    return "Em aberto";
+    // Mesmos status da Gestão e do ETA (status-comum.js)
+    return window.StatusCabista.normalizar(status);
 }
 
 function idOcorrencia(item) {
