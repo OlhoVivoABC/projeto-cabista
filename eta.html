@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETA do Cabista - Projeto Cabista</title>
+<link rel="icon" href="favicon.ico">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --roxo:#660099;--roxo-esc:#4a0072;--fundo:#f2f4f8;--borda:#d5dbe5;--texto:#1f2937;--suave:#64748b;
+  --hora:84px;--col-rec:230px;--linha:30px;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+body{background:var(--fundo);color:var(--texto);min-height:100vh}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+
+/* Login */
+.login{max-width:380px;margin:80px auto;background:#fff;border-radius:14px;padding:30px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+.login h1{color:var(--roxo-esc);font-size:1.4rem;margin-bottom:4px}
+.login p{color:var(--suave);margin-bottom:20px;font-size:.92rem}
+.login label{display:block;font-weight:700;font-size:.85rem;margin:12px 0 5px}
+.login input{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:8px;font-size:.95rem}
+.login button{width:100%;margin-top:20px;padding:12px;border:none;border-radius:8px;background:var(--roxo);color:#fff;font-weight:700}
+.login .erro{color:#b91c1c;font-size:.85rem;margin-top:12px;min-height:1em}
+.login a{display:inline-block;margin-top:16px;color:var(--roxo);font-size:.88rem}
+
+/* Barra superior */
+.topo{background:linear-gradient(135deg,var(--roxo-esc),var(--roxo));color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topo h1{font-size:1.15rem;font-weight:700;margin-right:auto}
+.topo a,.topo .btn-topo{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:7px;font-size:.85rem;font-weight:600}
+.topo .usuario{font-size:.82rem;opacity:.9}
+
+.barra{background:#fff;border-bottom:1px solid var(--borda);padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nav-dia{display:flex;align-items:center;gap:6px}
+.nav-dia button{border:1px solid var(--borda);background:#fff;border-radius:7px;width:32px;height:32px;font-size:1rem}
+.nav-dia .hoje{width:auto;padding:0 10px;font-size:.82rem;font-weight:600}
+.data-atual{font-weight:700;min-width:250px;text-align:center}
+.legenda{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto;font-size:.8rem;color:var(--suave)}
+.legenda span{display:inline-flex;align-items:center;gap:5px}
+.legenda i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+.btn-acao{background:var(--roxo);color:#fff;border:none;padding:7px 12px;border-radius:7px;font-weight:600;font-size:.85rem}
+.btn-sec{background:#fff;color:var(--texto);border:1px solid var(--borda);padding:7px 12px;border-radius:7px;font-weight:600;font-size:.85rem}
+.busca{border:1px solid var(--borda);border-radius:7px;padding:7px 10px;font-size:.85rem;min-width:180px}
+
+/* Layout principal */
+.area{display:flex;height:calc(100vh - 112px);min-height:420px}
+.pendentes{width:290px;flex:none;background:#fff;border-right:1px solid var(--borda);display:flex;flex-direction:column}
+.pendentes header{padding:10px 12px;border-bottom:1px solid var(--borda);display:flex;justify-content:space-between;align-items:center}
+.pendentes header b{font-size:.95rem}
+.contador{background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:700}
+.pendentes .dica{font-size:.75rem;color:var(--suave);padding:6px 12px;border-bottom:1px solid #eef1f5}
+.lista-pend{overflow:auto;flex:1;padding:8px}
+.card-pend{background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:grab;font-size:.8rem}
+.card-pend:active{cursor:grabbing}
+.card-pend b{display:block;font-size:.85rem;color:#7c2d12}
+.card-pend .linha2{color:#57534e;margin-top:2px}
+.card-pend .tempo{color:#9a3412;font-weight:600;margin-top:3px}
+.vazio{color:var(--suave);font-size:.85rem;text-align:center;padding:30px 10px}
+
+.grade-wrap{flex:1;overflow:auto;position:relative;background:#fff}
+.grade{position:relative}
+.cab-horas{position:sticky;top:0;z-index:5;display:flex;background:#fff;border-bottom:1px solid var(--borda);height:40px}
+.cab-horas .canto{position:sticky;left:0;z-index:6;width:var(--col-rec);flex:none;background:#fff;border-right:1px solid var(--borda);display:flex;align-items:center;padding-left:12px;font-weight:700;font-size:.9rem}
+.cab-horas .h{width:var(--hora);flex:none;font-size:1rem;color:#334155;display:flex;align-items:flex-end;padding:0 0 6px 3px;border-left:1px solid #eef1f5}
+.linha-rec{display:flex;border-bottom:1px solid #e8ecf2;position:relative}
+.linha-rec.alvo{background:#f5f3ff}
+.rec{position:sticky;left:0;z-index:4;width:var(--col-rec);flex:none;background:#fff;border-right:1px solid var(--borda);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:.84rem;font-weight:600;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.rec .ico{width:18px;height:18px;border-radius:50%;background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;flex:none}
+.rec .nome{overflow:hidden;text-overflow:ellipsis;flex:1}
+.rec .qtd{font-size:.72rem;color:var(--suave);font-weight:600;text-transform:none}
+.rec .editar{border:none;background:none;color:var(--suave);font-size:.9rem;padding:2px}
+.pista{position:relative;flex:none}
+.pista .div-hora{position:absolute;top:0;bottom:0;border-left:1px dashed #d9dee7}
+.pista .fora{position:absolute;top:0;bottom:0;background-image:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:6px 6px;opacity:.6}
+.agora{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;z-index:3;pointer-events:none}
+.agora-tag{position:sticky;top:0;z-index:7;position:absolute;transform:translateX(-50%);background:#c2410c;color:#fff;font-size:.78rem;font-weight:700;padding:3px 7px;border-radius:4px}
+
+.ativ{position:absolute;height:calc(var(--linha) - 6px);border-radius:3px;border:1px solid;font-size:.76rem;padding:0 6px;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ativ:hover{filter:brightness(.95);z-index:2}
+/* cores de cada status: geradas pelo eta.js (tabela STATUS) */
+.ativ .num{font-weight:700}
+
+/* Modal */
+.fundo-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.modal header{padding:14px 18px;border-bottom:1px solid var(--borda);display:flex;justify-content:space-between;align-items:center}
+.modal header h2{font-size:1.05rem;color:var(--roxo-esc)}
+.modal header button{border:none;background:none;font-size:1.4rem;color:var(--suave)}
+.modal .corpo{padding:16px 18px}
+.modal dl{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:.85rem;margin-bottom:14px}
+.modal dt{color:var(--suave)}
+.modal dd{font-weight:600;word-break:break-word}
+.modal label{display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px}
+.modal input,.modal select,.modal textarea{width:100%;padding:9px 10px;border:1px solid var(--borda);border-radius:8px;font-size:.9rem}
+.modal textarea{min-height:70px;resize:vertical}
+.grupo-status{border:1px solid var(--borda);border-radius:10px;padding:8px;margin-top:8px}
+.grupo-status>span{display:block;font-size:.75rem;font-weight:700;color:var(--suave);text-transform:uppercase;margin:0 0 6px 2px}
+.botoes-status{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.botoes-status button{border:2px solid;border-radius:8px;padding:10px;font-weight:700;font-size:.86rem}
+.botoes-status button.atual{outline:3px solid #0f172a55;outline-offset:1px}
+.botoes-status button.cheio{grid-column:1/-1}
+.b-aberto{background:#fff;border-color:#94a3b8!important;color:#334155}
+.rodape-modal{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--borda);flex-wrap:wrap}
+.btn-perigo{background:#fff;color:#b91c1c;border:1px solid #fca5a5;padding:7px 12px;border-radius:7px;font-weight:600;font-size:.85rem}
+.historico{font-size:.78rem;color:var(--suave);margin-top:12px;border-top:1px dashed var(--borda);padding-top:8px}
+.historico li{list-style:none;margin:2px 0}
+.aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-size:.88rem;z-index:60;max-width:90vw}
+
+/* Visão do cabista (celular) */
+.minha-caixa{max-width:640px;margin:0 auto;padding:14px}
+.minha-caixa h2{font-size:1.05rem;margin:6px 0 12px;color:var(--roxo-esc)}
+.card-cab{background:#fff;border-radius:10px;border-left:6px solid;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.card-cab.encerrado{opacity:.75}
+.card-cab .t{display:flex;justify-content:space-between;font-weight:700}
+.card-cab .info{font-size:.84rem;color:#475569;margin:6px 0 10px}
+.selo{font-size:.75rem;padding:2px 8px;border-radius:999px;font-weight:700}
+
+@media (max-width:820px){
+  .area{flex-direction:column;height:auto}
+  .pendentes{width:100%;max-height:260px;border-right:none;border-bottom:1px solid var(--borda)}
+  .grade-wrap{height:70vh}
+  :root{--col-rec:150px;--hora:70px}
+  .legenda{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="tela-login" class="login" hidden>
+  <h1>ETA do Cabista</h1>
+  <p>Entre com o seu e-mail e senha.</p>
+  <form id="form-login">
+    <label for="login-email">E-mail</label>
+    <input id="login-email" type="email" autocomplete="username" required>
+    <label for="login-senha">Senha</label>
+    <input id="login-senha" type="password" autocomplete="current-password" required>
+    <button id="btn-login" type="submit">Entrar</button>
+    <p id="login-erro" class="erro" role="alert"></p>
+  </form>
+  <a href="index.html">← Voltar ao início</a>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <div class="topo">
+    <h1>ETA do Cabista</h1>
+    <span id="usuario-logado" class="usuario"></span>
+    <a href="index.html">Início</a>
+    <a href="gestao.html" id="link-gestao">Gestão</a>
+    <button id="btn-sair" class="btn-topo" type="button">Sair</button>
+  </div>
+
+  <!-- Visão do gestor -->
+  <div id="visao-gestor" hidden>
+    <div class="barra">
+      <div class="nav-dia">
+        <button type="button" id="dia-ant" aria-label="Dia anterior">‹</button>
+        <span id="data-atual" class="data-atual"></span>
+        <button type="button" id="dia-prox" aria-label="Próximo dia">›</button>
+        <button type="button" id="dia-hoje" class="hoje">Hoje</button>
+      </div>
+      <input id="busca" class="busca" type="search" placeholder="Buscar ocorrência, cluster, AT…">
+      <button type="button" id="btn-novo-cabista" class="btn-acao">+ Cadastrar cabista</button>
+      <div class="legenda" id="legenda"></div>
+    </div>
+    <div class="area">
+      <aside class="pendentes">
+        <header><b>Casos pendentes</b><span id="qtd-pend" class="contador">0</span></header>
+        <div class="dica">Arraste um caso para a linha do cabista, ou clique nele para despachar.</div>
+        <div id="lista-pend" class="lista-pend"></div>
+      </aside>
+      <div class="grade-wrap" id="grade-wrap">
+        <div class="grade" id="grade"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visão do cabista -->
+  <div id="visao-cabista" class="minha-caixa" hidden>
+    <h2 id="titulo-caixa">Minhas atividades</h2>
+    <div id="lista-cabista"></div>
+  </div>
+</div>
+
+<div id="modal-raiz"></div>
+
+<script src="eta.js"></script>
+</body>
+</html>
