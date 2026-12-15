@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Projeto Cabista - Administração de Usuários</title>
+
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.06);
+    }
+
+    .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .voltar {
+      padding: 9px 14px;
+      background: #e2e8f0;
+      color: #334155;
+      text-decoration: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    h1 {
+      margin: 12px 0 6px;
+      text-align: center;
+      color: #660099;
+      font-size: 26px;
+    }
+
+    .subtitulo {
+      text-align: center;
+      color: #64748b;
+      margin-bottom: 24px;
+    }
+
+    .usuario {
+      font-size: 13px;
+      color: #64748b;
+      overflow-wrap: anywhere;
+    }
+
+    .aviso {
+      padding: 14px;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      color: #92400e;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .formulario {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .campo-completo {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: bold;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 15px;
+      background: white;
+      color: #1e293b;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid #660099;
+      outline-offset: 1px;
+    }
+
+    .acoes {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .principal {
+      background: #660099;
+      color: white;
+    }
+
+    .secundario {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .resultado {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .resultado[hidden],
+    .container[hidden],
+    .acesso-negado[hidden] {
+      display: none !important;
+    }
+
+    .acesso-negado {
+      max-width: 520px;
+      margin: 60px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .acesso-negado h2 {
+      color: #991b1b;
+    }
+
+    @media (max-width: 600px) {
+      .formulario {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="carregando" class="acesso-negado">
+    <h2>Projeto Cabista</h2>
+    <p>Verificando autorização do gestor...</p>
+  </div>
+
+  <div id="acesso-negado"
+       class="acesso-negado"
+       hidden>
+    <h2>Acesso restrito</h2>
+    <p id="mensagem-acesso">
+      Esta página é exclusiva para gestores autorizados.
+    </p>
+    <a class='voltar' href='gestao.html'>
+      Voltar à Gestão
+    </a>
+  </div>
+
+  <main id="pagina-usuarios"
+        class="container"
+        hidden>
+
+    <div class="topo">
+      <a class='voltar' href='gestao.html'>
+        ← Voltar à Gestão
+      </a>
+
+      <span id="usuario-logado" class="usuario"></span>
+    </div>
+
+    <h1>Projeto Cabista</h1>
+
+    <p class="subtitulo">
+      Administração de Usuários
+    </p>
+
+    <div class="aviso">
+      <strong>Cadastro de novos usuários</strong>
+      <p>
+        Ao cadastrar, uma conta será criada no Firebase e um convite
+        será enviado ao e-mail informado para definição da senha.
+        Confira cuidadosamente o endereço e o perfil antes de confirmar.
+      </p>
+    </div>
+
+    <form id="form-usuario">
+
+      <div class="formulario">
+
+        <div class="campo campo-completo">
+          <label for="nome">
+            Nome completo
+          </label>
+
+          <input
+            id="nome"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="Digite o nome completo"
+            required
+          >
+        </div>
+
+        <div class="campo">
+          <label for="email">
+            E-mail
+          </label>
+
+          <input
+            id="email"
+            type="email"
+            maxlength="254"
+            autocomplete="off"
+            placeholder="usuario@empresa.com"
+            required
+          >
+        </div>
+
+        <div class="campo">
+          <label for="perfil">
+            Perfil de acesso
+          </label>
+
+          <select id="perfil" required>
+            <option value="">
+              Selecione o perfil
+            </option>
+            <option value="GESTAO">
+              Gestão da Qualidade
+            </option>
+            <option value="AST">
+              Assistência - AST
+            </option>
+            <option value="REDE_EXTERNA">
+              Rede Externa
+            </option>
+            <option value="QUALIDADE">Qualidade</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="acoes">
+
+        <button
+          type="submit"
+          class="principal"
+          id="btn-validar">
+          Cadastrar e enviar convite
+        </button>
+
+        <button
+          type="reset"
+          class="secundario">
+          Limpar campos
+        </button>
+
+      </div>
+
+    </form>
+
+    <div
+      id="resultado"
+      class="resultado"
+      role="status"
+      aria-live="polite"
+      hidden>
+    </div>
+
+  </main>
+
+  <script src="usuarios.js"></script>
+
+</body>
+</html>
+

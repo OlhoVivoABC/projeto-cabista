@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projeto Cabista - Administração de Clusters e ATs</title>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:20px;background:#f1f5f9;color:#1e293b;font-family:Arial,sans-serif}
+    .container{max-width:1050px;margin:0 auto;padding:24px;background:white;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+    .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    .voltar{padding:9px 14px;background:#e2e8f0;color:#334155;text-decoration:none;border-radius:7px;font-size:14px;font-weight:bold}
+    h1{margin:12px 0 6px;text-align:center;color:#660099;font-size:26px}.subtitulo{text-align:center;color:#64748b;margin-bottom:24px}
+    .usuario{font-size:13px;color:#64748b;overflow-wrap:anywhere}.aviso{padding:14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;color:#92400e;font-size:14px;margin-bottom:24px}
+    h2{color:#334155;font-size:19px;margin:28px 0 14px}.formulario{display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px}
+    .form-at{display:grid;grid-template-columns:130px 1fr 1fr auto;align-items:end;gap:12px}.campo{display:flex;flex-direction:column;gap:8px}
+    label{font-weight:bold;font-size:14px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px;background:white;color:#1e293b}
+    input:focus,select:focus{outline:2px solid #660099;outline-offset:1px}button{border:0;border-radius:8px;padding:12px 16px;font-size:14px;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}.principal{background:#660099;color:white}.secundario{background:#e2e8f0;color:#334155}.perigo{background:#fee2e2;color:#991b1b}.sucesso{background:#dcfce7;color:#166534}
+    .tabela-wrapper{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}th,td{padding:13px 10px;text-align:left;border-bottom:1px solid #e2e8f0}th{background:#f8fafc;color:#475569}
+    .acoes{display:flex;gap:8px;flex-wrap:wrap}.acoes button{padding:8px 11px}.status{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+    .ativo{background:#dcfce7;color:#166534}.inativo{background:#fee2e2;color:#991b1b}.resultado{margin-top:18px;padding:14px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;white-space:pre-wrap;overflow-wrap:anywhere}
+    .filtros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.resumo{color:#64748b;font-size:14px;margin:10px 0}.secao{border-top:1px solid #e2e8f0;margin-top:28px}
+    [hidden]{display:none!important}.acesso-negado{max-width:520px;margin:60px auto;background:white;padding:30px;border-radius:12px;text-align:center}.acesso-negado h2{color:#991b1b}
+    @media(max-width:750px){.form-at{grid-template-columns:1fr 1fr}.form-at .campo:nth-child(2){grid-column:span 1}.form-at button{grid-column:span 2}.formulario{grid-template-columns:1fr}.filtros{grid-template-columns:1fr}.container{padding:16px}h1{font-size:22px}}
+    @media(max-width:450px){.form-at{grid-template-columns:1fr}.form-at button{grid-column:span 1}}
+  </style>
+</head>
+<body>
+  <div id="carregando" class="acesso-negado"><h2>Projeto Cabista</h2><p>Verificando autorização do gestor...</p></div>
+  <div id="acesso-negado" class="acesso-negado" hidden><h2>Acesso restrito</h2><p id="mensagem-acesso">Esta página é exclusiva para gestores autorizados.</p><a class='voltar' href='gestao.html'>Voltar à Gestão</a></div>
+  <main id="pagina-clusters" class="container" hidden>
+    <div class="topo"><a class='voltar' href='gestao.html'>← Voltar à Gestão</a><span id="usuario-logado" class="usuario"></span></div>
+    <h1>Projeto Cabista</h1><p class="subtitulo">Administração de Clusters e ATs</p>
+    <div class="aviso"><strong>Ambiente de validação</strong><p>Esta é uma versão demonstrativa. Os cadastros, edições e mudanças de situação não são gravados no Firebase. Ao atualizar a página, os dados iniciais serão restaurados.</p></div>
+    <h2>Cadastrar novo cluster</h2>
+    <form id="form-cluster" class="formulario">
+      <div class="campo"><label for="nome-cluster">Nome do cluster</label><input type="text" id="nome-cluster" maxlength="100" placeholder="Digite o nome do cluster" autocomplete="off" required></div>
+      <button type="submit" class="principal">Adicionar cluster</button>
+    </form>
+    <h2>Clusters cadastrados</h2>
+    <div class="tabela-wrapper"><table><thead><tr><th>Cluster</th><th>ATs</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="lista-clusters"></tbody></table></div>
+    <section class="secao">
+      <h2>Cadastrar nova AT</h2>
+      <form id="form-at" class="form-at">
+        <div class="campo"><label for="sigla-at">Sigla da AT</label><input id="sigla-at" type="text" maxlength="10" placeholder="Ex.: AD" required autocomplete="off"></div>
+        <div class="campo"><label for="nome-at">Nome da AT</label><input id="nome-at" type="text" maxlength="100" placeholder="Ex.: Aricanduva" required autocomplete="off"></div>
+        <div class="campo"><label for="cluster-at">Cluster responsável</label><select id="cluster-at" required></select></div>
+        <button type="submit" class="principal">Adicionar AT</button>
+      </form>
+      <h2>ATs cadastradas</h2>
+      <div class="filtros">
+        <div class="campo"><label for="filtro-cluster">Filtrar por cluster</label><select id="filtro-cluster"></select></div>
+        <div class="campo"><label for="filtro-situacao">Filtrar por situação</label><select id="filtro-situacao"><option value="TODAS">Todas</option><option value="ATIVA">Ativas</option><option value="INATIVA">Inativas</option></select></div>
+      </div>
+      <p id="resumo-ats" class="resumo"></p>
+      <div class="tabela-wrapper"><table><thead><tr><th>Sigla</th><th>Área Técnica</th><th>Cluster</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="lista-ats"></tbody></table></div>
+    </section>
+    <div id="resultado" class="resultado" role="status" aria-live="polite" hidden></div>
+  </main>
+  <script src="clusters.js"></script>
+</body>
+</html>
+

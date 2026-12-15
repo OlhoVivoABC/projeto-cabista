@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto Cabista - Mapa dos Apontamentos</title>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <!-- Mapa (Leaflet + calor + agrupamento com contador) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f1f5f9; color: #1e293b; }
+        header {
+            background: linear-gradient(90deg, #4c0a7a, #660099);
+            color: #fff; padding: 12px 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        header h1 { margin: 0; font-size: 1.15rem; }
+        header a, header button {
+            color: #fff; background: rgba(255,255,255,.15); border: 0; border-radius: 8px;
+            padding: 8px 12px; text-decoration: none; font-size: .9rem; cursor: pointer;
+        }
+        .login {
+            max-width: 380px; margin: 40px auto; background: #fff; padding: 24px;
+            border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.06);
+        }
+        .login h2 { margin-top: 0; color: #660099; }
+        .login label { display: block; margin: 12px 0 4px; font-weight: 700; font-size: .9rem; }
+        .login input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+        .login button {
+            margin-top: 16px; width: 100%; padding: 12px; border: 0; border-radius: 8px;
+            background: #660099; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+        }
+        .erro { color: #b91c1c; font-size: .9rem; margin-top: 10px; min-height: 1em; }
+        .painel { padding: 12px; display: grid; gap: 10px; }
+        .contadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+        .contador { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,.05); }
+        .contador .valor { font-size: 1.5rem; font-weight: 800; color: #660099; }
+        .contador .rotulo { font-size: .8rem; color: #64748b; }
+        .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .filtros select, .filtros label {
+            padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: .9rem;
+        }
+        .filtros label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+        #mapa { height: 62vh; min-height: 380px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        .legenda { font-size: .8rem; color: #64748b; }
+        .legenda .barra {
+            display: inline-block; width: 120px; height: 10px; vertical-align: middle; border-radius: 5px;
+            background: linear-gradient(90deg, #3b82f6, #22c55e, #eab308, #f97316, #dc2626);
+        }
+        .popup strong { color: #660099; }
+        .popup p { margin: 3px 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href='index.html'>← Voltar</a>
+        <h1>🗺️ Mapa dos Apontamentos</h1>
+        <button id="btn-sair" hidden>Sair</button>
+    </header>
+
+    <section id="tela-login" class="login" hidden>
+        <h2>Acesso ao Mapa</h2>
+        <p style="color:#64748b;font-size:.9rem;margin:0">Use o mesmo login da Área de Gestão.</p>
+        <form id="form-login">
+            <label for="login-email">E-mail</label>
+            <input type="email" id="login-email" required autocomplete="username">
+            <label for="login-senha">Senha</label>
+            <input type="password" id="login-senha" required autocomplete="current-password">
+            <button type="submit" id="btn-login">Entrar</button>
+            <div class="erro" id="erro-login"></div>
+        </form>
+    </section>
+
+    <main id="portal" class="painel" hidden>
+        <div class="contadores">
+            <div class="contador"><div class="valor" id="c-total">0</div><div class="rotulo">Apontamentos no filtro</div></div>
+            <div class="contador"><div class="valor" id="c-gps">0</div><div class="rotulo">No mapa (com GPS)</div></div>
+            <div class="contador"><div class="valor" id="c-semgps">0</div><div class="rotulo">Sem GPS</div></div>
+            <div class="contador"><div class="valor" id="c-aberto">0</div><div class="rotulo">Em aberto</div></div>
+            <div class="contador"><div class="valor" id="c-reparo">0</div><div class="rotulo">Reparo</div></div>
+            <div class="contador"><div class="valor" id="c-altas">0</div><div class="rotulo">Altas</div></div>
+        </div>
+
+        <div class="filtros">
+            <select id="f-periodo" aria-label="Período">
+                <option value="todos">Todo o período</option>
+                <option value="1">Hoje</option>
+                <option value="7">Últimos 7 dias</option>
+                <option value="30">Últimos 30 dias</option>
+            </select>
+            <select id="f-atividade" aria-label="Tipo de atividade">
+                <option value="">Todas as atividades</option>
+                <option value="Reparo">Reparo</option>
+                <option value="Altas">Altas</option>
+            </select>
+            <select id="f-status" aria-label="Status">
+                <option value="">Todos os status</option>
+                <option value="Em aberto">Em aberto</option>
+                <option value="Em tratativa">Em tratativa</option>
+                <option value="Fechado">Fechado</option>
+                <option value="Improcedente">Improcedente</option>
+            </select>
+            <select id="f-cluster" aria-label="Cluster">
+                <option value="">Todos os clusters</option>
+            </select>
+            <label><input type="checkbox" id="camada-calor" checked> Zonas de calor</label>
+            <label><input type="checkbox" id="camada-contador" checked> Contadores por zona</label>
+        </div>
+
+        <div id="mapa"></div>
+        <div class="legenda">
+            Calor: menos <span class="barra"></span> mais apontamentos.
+            Os círculos numerados mostram quantos apontamentos há em cada zona; aproxime para separar.
+            <span id="atualizado"></span>
+        </div>
+    </main>
+
+    <script src="mapa.js"></script>
+</body>
+</html>
+

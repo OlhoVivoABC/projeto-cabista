@@ -1,0 +1,15 @@
+{
+    "name": "Projeto Cabista",
+    "short_name": "Cabista",
+    "start_url": "index.html",
+    "display": "standalone",
+    "background_color": "#f4f4f9",
+    "theme_color": "#6c2dc7",
+    "icons": [
+      {
+        "src": "https://cdn-icons-png.flaticon.com/512/684/684908.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  }

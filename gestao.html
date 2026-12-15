@@ -1,0 +1,407 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto Cabista - Portal de Gestão</title>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn-voltar {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #e2e8f0;
+            color: #475569;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .btn-voltar:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-csv {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-csv:hover {
+            background: #15803d;
+        }
+
+        h2 {
+            text-align: center;
+            color: #0f172a;
+            margin: 0 0 20px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #475569;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: #fff;
+            border-color: #2563eb;
+        }
+
+        .ocorrencia-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .ocorrencia-content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            align-items: center;
+        }
+
+        @media(max-width: 600px) {
+            .ocorrencia-content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-aberto {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-tratativa {
+            background: #e0f2fe;
+            color: #0284c7;
+        }
+
+        .status-improcedente {
+            background: #f3e8ff;
+            color: #7e22ce;
+        }
+
+        .responsavel-tratativa[hidden] {
+            display: none;
+        }
+
+        .responsavel-tratativa {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .responsavel-tratativa[hidden] { display: none; }
+
+        .responsavel-tratativa input {
+            min-width: 190px;
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .responsavel-tratativa button {
+            padding: 8px 12px;
+            border: 0;
+            border-radius: 6px;
+            background: #660099;
+            color: white;
+            cursor: pointer;
+        }
+
+        .status-fechado {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .ocorrencia-figura {
+            margin: 0 0 8px 0;
+        }
+
+        .ocorrencia-figura figcaption {
+            font-size: 0.72rem;
+            color: #64748b;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .ocorrencia-foto {
+            cursor: zoom-in;
+            width: 100%;
+            max-height: 150px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+        }
+
+        /* Tela de login */
+        .login-container {
+            max-width: 420px;
+            margin: 60px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .login-container h2 {
+            margin-bottom: 8px;
+        }
+
+        .login-subtitulo {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 25px;
+        }
+
+        .login-container label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .login-container input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-bottom: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: #660099;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .btn-login:hover {
+            background: #4b0073;
+        }
+
+        .login-erro {
+            color: #b91c1c;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .btn-sair {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .usuario-logado {
+            color: #64748b;
+            font-size: 0.8rem;
+            overflow-wrap: anywhere;
+        }
+        .abas-area { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+        .aba-area { border:1px solid #cbd5e1; border-radius:8px; padding:11px 16px; background:#fff; cursor:pointer; font-weight:bold; }
+        .aba-area.ativa { background:#660099; color:white; border-color:#660099; }
+        .painel-indicadores { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; margin:14px 0; }
+        .indicador { border:1px solid #e2e8f0; border-radius:9px; padding:12px; background:#f8fafc; }
+        .indicador strong { display:block; font-size:1.45rem; color:#660099; }
+        .indicador span { color:#475569; font-size:.8rem; }
+        .filtros-detalhados { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0 20px; }
+        .filtros-detalhados label { display:flex; flex-direction:column; gap:5px; font-size:.85rem; font-weight:bold; flex:1; min-width:150px; }
+        .filtros-detalhados select,.input-area-atuacao { padding:9px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; }
+        .responsavel-tratativa select { min-width:155px; }
+        .endereco-ocorrencia { font-size:.88rem; color:#334155; margin-bottom:8px; overflow-wrap:anywhere; }
+        .acoes-ocorrencia { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .acoes-ocorrencia a { display:inline-block; padding:10px 14px; border-radius:8px; color:white; text-decoration:none; font-weight:bold; font-size:.86rem; }
+        .acoes-ocorrencia .acao-email { background:#0874c9; }
+        .acoes-ocorrencia .acao-whatsapp { background:#168a49; }
+        .justificativa-encerramento { margin-top:10px; padding:12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; }
+        .justificativa-encerramento textarea { width:100%; box-sizing:border-box; min-height:75px; padding:8px; margin:8px 0; }
+        .justificativa-encerramento button { padding:8px 12px; margin-right:8px; cursor:pointer; }
+        .sla-farol { display:inline-block; padding:5px 9px; border-radius:14px; font-weight:bold; font-size:.78rem; }
+        .sla-verde { background:#dcfce7; color:#166534; }
+        .sla-amarelo { background:#fef9c3; color:#854d0e; }
+        .sla-vermelho { background:#fee2e2; color:#991b1b; }
+        .acao-excluir-ocorrencia {
+            background: #b91c1c;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-weight: bold;
+            font-size: .86rem;
+            cursor: pointer;
+        }
+        .acao-excluir-ocorrencia:disabled { opacity: .6; cursor: wait; }
+        [hidden] { display:none !important; }
+    </style>
+</head>
+
+<body>
+
+    <!-- Login dos gestores -->
+    <div id="tela-login" class="login-container" hidden>
+        <a class='btn-voltar' href='index.html'>← Voltar</a>
+        <h2>Projeto Cabista</h2>
+        <p class="login-subtitulo">Acesso à Gestão</p>
+
+        <form id="form-login">
+            <label for="login-email">E-mail</label>
+            <input
+                type="email"
+                id="login-email"
+                autocomplete="username"
+                required
+                placeholder="Digite seu e-mail"
+            >
+
+            <label for="login-senha">Senha</label>
+            <input
+                type="password"
+                id="login-senha"
+                autocomplete="current-password"
+                required
+                placeholder="Digite sua senha"
+            >
+
+            <button type="submit" id="btn-login" class="btn-login">
+                Entrar na Gestão
+            </button>
+        </form>
+
+        <p id="login-erro" class="login-erro" role="alert"></p>
+    </div>
+
+    <!-- Portal de Gestão -->
+    <div id="portal-gestao" class="container" hidden>
+
+        <div class="top-bar">
+            <a class='btn-voltar' href='index.html'>← Voltar</a>
+
+            <button id="btn-exportar-csv" class="btn-csv">
+                📊 Exportar CSV
+            </button>
+
+            <button id="btn-sair" class="btn-sair">
+                Sair
+            </button>
+        </div>
+
+        <h2>Projeto Cabista - Portal de Gestão</h2>
+
+        <p id="usuario-logado" class="usuario-logado"></p>
+
+        <nav class="abas-area" aria-label="Visões da gestão">
+            <button type="button" class="aba-area ativa" data-visao="geral">Gestão Geral</button>
+            <button type="button" class="aba-area" data-visao="AST">AST</button>
+            <button type="button" class="aba-area" data-visao="Rede Externa">Rede Externa</button>
+            <button type="button" class="aba-area" data-visao="Qualidade">Qualidade</button>
+        </nav>
+        <section id="painel-indicadores" class="painel-indicadores" aria-label="Indicadores"></section>
+        <div class="filtros-detalhados">
+            <label>Cluster <select id="filtro-cluster"><option value="">Todos</option></select></label>
+            <label>AT <select id="filtro-at"><option value="">Todas</option></select></label>
+            <label>Responsável <select id="filtro-responsavel"><option value="">Todos</option></select></label>
+        </div>
+        <div class="filters">
+            <button class="filter-btn active" onclick="filtrarOcorrencias('todos', this)">Todos</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Em aberto', this)">Em Aberto</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Em tratativa', this)">Em Tratativa</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Fechado', this)">Fechado</button>
+            <button class="filter-btn" onclick="filtrarOcorrencias('Improcedente', this)">Improcedente</button>
+        </div>
+
+        <div id="lista-ocorrencias">
+            <p style="color: #64748b; text-align: center; padding: 30px;">
+                A carregar ocorrências em tempo real...
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Lógica da Gestão -->
+<script src="gestao.js"></script>
+<script src="pesquisa-ocorrencias.js"></script>
+<script src="menu-administrativo.js"></script>
+
+    <!-- Exportação da visão atual, implementada em gestao.js -->
+
+</body>
+</html>
+

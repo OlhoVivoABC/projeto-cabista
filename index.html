@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto Cabista - Acionamentos e Gestão para cabistas FU</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .btn-primarias { background: #0f766e; color: #fff; }
+        .btn-primarias:hover { background: #115e59; transform: translateY(-2px); }
+        .btn-mapa { background: #b45309; color: #fff; }
+        .btn-mapa:hover { background: #92400e; transform: translateY(-2px); }
+        /* Créditos no Rodapé */
+        .footer-credits {
+            text-align: center;
+            font-size: 7pt;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Cabeçalho Roxo Vivo (Topo) - Com título perfeitamente centralizado -->
+    <header class="header-vivo">
+        <div class="header-content" style="padding-top: 6px; padding-bottom: 6px; text-align: center;">
+            <h1 class="header-title" style="margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: -55px;">
+                <img src="vivo_3d.png" alt="Vivo 3D" style="height: 55px; width: auto; vertical-align: middle;"> Projeto <span class="vivo-bold">Cabista</span>
+            </h1>
+            <p class="header-subtitle">Acionamentos e Gestão para cabistas FU</p>
+        </div>
+    </header>
+
+    <!-- Card Central de Seleção de Acesso -->
+    <main class="main-container">
+        <div class="access-card">
+            <div class="card-logo-wrapper">
+                <img src="projeto_cabista.jpg" alt="Logo Projeto Cabista" class="logo-circle card-logo" style="width: 220px; height: 220px;">
+            </div>
+
+            <h2 class="card-title">Selecione o Módulo de Acesso</h2>
+            <p class="card-description">Apoie a garantia de qualidade da nossa rede e atendimento ao cliente.</p>
+
+            <div class="button-group">
+                <a class='btn btn-tecnico' href='tecnico.html'>
+                    <span class="btn-icon">📋</span> Área do Técnico
+                </a>
+                <a class='btn btn-gestao' href='gestao.html'>
+                    <span class="btn-icon">📊</span> Área de Gestão
+                </a>
+                <a class='btn btn-primarias' href='primarias/'>
+                    <span class="btn-icon">🌐</span> Gestão de Primárias
+                </a>
+                <a class='btn btn-mapa' href='mapa.html'>
+                    <span class="btn-icon">🗺️</span> Mapa dos Apontamentos
+                </a>
+            </div>
+
+            <div class="footer-credits">
+                By Rafael Lopes
+            </div>
+        </div>
+    </main>
+</body>
+</html>

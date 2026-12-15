@@ -1,0 +1,278 @@
+:root {
+    --vivo-purple: #660099;
+    --vivo-purple-dark: #4a0072;
+    --dark-blue-btn: #1d2b44;
+    --dark-blue-hover: #131c2e;
+    --bg-gray: #f2f4f8;
+    --card-bg: #ffffff;
+    --text-primary: #333333;
+    --text-muted: #666666;
+    --border-color: #cbd5e1;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--bg-gray);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================
+   CABEÇALHO VIVO (COMPARTILHADO)
+   ========================================== */
+.header-vivo {
+    background: linear-gradient(135deg, var(--vivo-purple-dark) 0%, var(--vivo-purple) 100%);
+    color: #ffffff;
+    padding: 35px 20px 45px 20px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.header-content {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.logo-circle {
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.header-logo {
+    width: 70px;
+    height: 70px;
+    margin-bottom: 10px;
+}
+
+.header-title {
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.vivo-bold {
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.header-subtitle {
+    font-size: 1rem;
+    opacity: 0.9;
+    font-weight: 400;
+}
+
+/* ==========================================
+   CONTAINER E CARD DA PÁGINA INICIAL (INDEX)
+   ========================================== */
+.main-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 30px 20px;
+    margin-top: -20px;
+}
+
+.access-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 40px 30px;
+    width: 100%;
+    max-width: 520px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.card-logo {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 20px;
+}
+
+.card-title {
+    font-size: 1.4rem;
+    color: var(--text-primary);
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.card-description {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    margin-bottom: 30px;
+    line-height: 1.4;
+}
+
+.button-group {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn {
+    flex: 1;
+    min-width: 200px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.btn-tecnico {
+    background-color: var(--vivo-purple);
+    color: #ffffff;
+}
+
+.btn-tecnico:hover {
+    background-color: var(--vivo-purple-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(102, 0, 153, 0.3);
+}
+
+.btn-gestao {
+    background-color: var(--dark-blue-btn);
+    color: #ffffff;
+}
+
+.btn-gestao:hover {
+    background-color: var(--dark-blue-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(29, 43, 68, 0.3);
+}
+
+/* ==========================================
+   ESTILOS DO MÓDULO DO TÉCNICO (INTACTOS)
+   ========================================== */
+.form-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 30px 35px;
+    width: 100%;
+    max-width: 650px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.card-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.form-title {
+    font-size: 1.35rem;
+    color: var(--vivo-purple-dark);
+    font-weight: 700;
+}
+
+.btn-menu-back {
+    background-color: #f1f5f9;
+    color: var(--vivo-purple);
+    border: 1px solid var(--border-color);
+    padding: 6px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.2s ease;
+}
+
+.btn-menu-back:hover {
+    background-color: var(--vivo-purple);
+    color: #ffffff;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.form-input, .form-select, .form-textarea, .form-input-file {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #1e293b;
+    background-color: #f8fafc;
+    transition: border-color 0.2s ease;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--vivo-purple);
+    background-color: #ffffff;
+}
+
+.btn-gps-action {
+    width: 100%;
+    background-color: #f1f5f9;
+    color: var(--vivo-purple-dark);
+    border: 1px solid var(--vivo-purple-light);
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-gps-action:hover {
+    background-color: #e9d5ff;
+}
+
+.gps-text-status {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-top: 6px;
+}
+
+.btn-submit {
+    width: 100%;
+    background-color: var(--vivo-purple);
+    color: #ffffff;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(102, 0, 153, 0.25);
+    transition: background 0.2s ease;
+    margin-top: 10px;
+}
+
+.btn-submit:hover {
+    background-color: var(--vivo-purple-dark);
+}

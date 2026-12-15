@@ -1,0 +1,759 @@
+
+
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Projeto Cabista - Portal do Técnico</title>
+
+
+
+    <!-- Firebase App (core) SDK -->
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+
+
+
+    <!-- Firebase Authentication SDK -->
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+
+
+
+    <!-- Firebase Firestore SDK -->
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+
+
+    <!-- EmailJS SDK (Essencial para o disparo automático de e-mail) -->
+
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+
+
+    <style>
+
+        * {
+
+            box-sizing: border-box;
+
+            margin: 0;
+
+            padding: 0;
+
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+        }
+
+
+
+        body {
+
+            background-color: #f1f5f9;
+
+            color: #1e293b;
+
+            padding: 20px;
+
+        }
+
+
+
+        .container {
+
+            max-width: 600px;
+
+            margin: 0 auto;
+
+            background: #ffffff;
+
+            padding: 24px;
+
+            border-radius: 12px;
+
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+
+        }
+
+
+
+        .header-top {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            margin-bottom: 20px;
+
+        }
+
+
+
+        h2 {
+
+            color: #0f172a;
+
+            font-size: 1.4rem;
+
+            text-align: center;
+
+            flex-grow: 1;
+
+        }
+
+
+
+        .btn-voltar {
+
+            background: #64748b;
+
+            color: #fff;
+
+            border: none;
+
+            padding: 6px 12px;
+
+            border-radius: 6px;
+
+            cursor: pointer;
+
+            font-size: 0.85rem;
+
+            font-weight: 600;
+
+            text-decoration: none;
+
+        }
+
+
+
+        .btn-voltar:hover {
+
+            background: #475569;
+
+        }
+
+
+
+        .form-group {
+
+            margin-bottom: 16px;
+
+        }
+
+
+
+        label {
+
+            display: block;
+
+            margin-bottom: 6px;
+
+            font-weight: 600;
+
+            font-size: 0.9rem;
+
+            color: #475569;
+
+        }
+
+
+
+        input[type="text"],
+
+        select,
+
+        textarea {
+
+            width: 100%;
+
+            padding: 10px 12px;
+
+            border: 1px solid #cbd5e1;
+
+            border-radius: 6px;
+
+            font-size: 0.95rem;
+
+            outline: none;
+
+            transition: border-color 0.2s;
+
+        }
+
+
+
+        input[type="text"]:focus,
+
+        select:focus,
+
+        textarea:focus {
+
+            border-color: #2563eb;
+
+        }
+
+
+
+        textarea {
+
+            resize: vertical;
+
+            min-height: 80px;
+
+        }
+
+
+
+        .gps-section {
+
+            background: #f8fafc;
+
+            padding: 12px;
+
+            border-radius: 6px;
+
+            border: 1px solid #e2e8f0;
+
+            margin-bottom: 16px;
+
+        }
+
+
+
+        .btn-gps {
+
+            background: #0284c7;
+
+            color: #fff;
+
+            border: none;
+
+            padding: 8px 14px;
+
+            border-radius: 6px;
+
+            cursor: pointer;
+
+            font-weight: 600;
+
+            font-size: 0.85rem;
+
+            margin-bottom: 8px;
+
+        }
+
+
+
+        .btn-gps:hover {
+
+            background: #0369a1;
+
+        }
+
+
+
+        #gps-status {
+
+            font-size: 0.85rem;
+
+            color: #64748b;
+
+        }
+
+
+
+        .btn-enviar {
+
+            width: 100%;
+
+            background: #16a34a;
+
+            color: #fff;
+
+            border: none;
+
+            padding: 12px;
+
+            border-radius: 6px;
+
+            font-size: 1rem;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            transition: *background* 0.2s;
+
+            margin-top: 10px;
+
+        }
+
+
+
+        .btn-enviar:hover {
+
+            background: #15803d;
+
+        }
+
+    </style>
+
+</head>
+
+
+
+<body>
+
+
+
+    <div class="container">
+
+        <div class="header-top">
+
+            <a class='btn-voltar' href='index.html'>← Voltar</a>
+
+            <h2>Acionamento Cabista</h2>
+
+            <div style="width: 50px;"></div>
+
+        </div>
+
+
+
+        <form id="form-apontamento">
+
+
+
+            <!-- Nome do Técnico -->
+
+            <div class="form-group">
+
+                <label for="nome">Nome do Técnico:</label>
+
+                <input
+
+                    type="text"
+
+                    id="nome"
+
+                    required
+
+                    placeholder="Nome completo"
+
+                >
+
+            </div>
+
+
+
+
+
+
+
+            <!-- Matrícula do Técnico -->
+            <div class="form-group">
+                <label for="matricula">Matrícula do Técnico:</label>
+                <input type="text" id="matricula" required maxlength="50" placeholder="Matrícula">
+            </div>
+
+            <!-- Telefone -->
+
+            <div class="form-group">
+
+                <label for="contato">Telefone / Contato:</label>
+
+                <input
+
+                    type="text"
+
+                    id="contato"
+
+                    required
+
+                    placeholder="(11) 9 0000-0000"
+
+                >
+
+            </div>
+
+
+
+            <!-- Cluster -->
+
+            <div class="form-group">
+
+               <div class="form-group">
+
+    <label for="cluster">Cluster:</label>
+
+    <select id="cluster" required disabled>
+        <option value="">-- Carregando clusters cadastrados --</option>
+    </select>
+
+    <small
+        id="cluster-aviso"
+        aria-live="polite"
+        style="display:block;margin-top:6px;color:#64748b;"
+    >
+        Consultando cadastros oficiais...
+    </small>
+
+</div>
+
+                </select>
+
+            </div>
+
+
+
+            <!-- AT vinculada ao Cluster -->
+            <div class="form-group">
+                <label for="at">AT — Área Técnica: *</label>
+                <select id="at" required>
+                    <option value="">-- Selecione a AT --</option>
+                </select>
+                <small id="at-aviso" aria-live="polite" style="display:block;margin-top:6px;color:#64748b;"></small>
+            </div>
+
+
+            <!-- Tipo de Atividade -->
+            <div class="form-group">
+                <label for="tipo-atividade">Tipo de Atividade:</label>
+                <select id="tipo-atividade" required>
+                    <option value="">-- Selecione a Atividade --</option>
+                    <option value="Reparo">Reparo</option>
+                    <option value="Altas">Altas</option>
+                </select>
+            </div>
+
+            <!-- PON da Atividade -->
+            <div class="form-group">
+                <label for="pon-atividade">PON da Atividade:</label>
+                <input type="text" id="pon-atividade" required maxlength="100" placeholder="PON">
+            </div>
+
+            <!-- Cabo (01 a 20) -->
+            <div class="form-group">
+                <label for="cabo">Cabo:</label>
+                <select id="cabo" required>
+                    <option value="">-- Selecione o Cabo --</option>
+                    <option value="01">01</option>
+                    <option value="02">02</option>
+                    <option value="03">03</option>
+                    <option value="04">04</option>
+                    <option value="05">05</option>
+                    <option value="06">06</option>
+                    <option value="07">07</option>
+                    <option value="08">08</option>
+                    <option value="09">09</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                    <option value="13">13</option>
+                    <option value="14">14</option>
+                    <option value="15">15</option>
+                    <option value="16">16</option>
+                    <option value="17">17</option>
+                    <option value="18">18</option>
+                    <option value="19">19</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+
+            <!-- Primária (sem zero à esquerda) -->
+            <div class="form-group">
+                <label for="primaria">Primária:</label>
+                <input type="text" id="primaria" required inputmode="numeric" maxlength="6"
+                    pattern="[1-9][0-9]*" title="Somente números, sem zero à esquerda (ex.: 7, 12)"
+                    placeholder="Ex.: 7 (sem zero à esquerda)">
+            </div>
+
+            <!-- Fotos no Zeus -->
+            <div class="form-group">
+                <label for="fotos-zeus">Fotos obrigatórias anexadas no Zeus?</label>
+                <select id="fotos-zeus" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="Sim">Sim</option>
+                    <option value="Não">Não</option>
+                </select>
+            </div>
+
+            <!-- Manobra para contagem -->
+            <div class="form-group">
+                <label for="manobra-contagem">Realizado manobra para a contagem correta?</label>
+                <select id="manobra-contagem" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="Sim">Sim</option>
+                    <option value="Não">Não</option>
+                    <option value="Já pertence a contagem">Já pertence a contagem</option>
+                </select>
+            </div>
+
+            <!-- Tipo de Falha -->
+
+            <div class="form-group">
+
+                <label for="tipo-falha">Tipo de Falha:</label>
+
+
+
+                <select id="tipo-falha" required>
+
+                    <option value="">-- Selecione o Problema --</option>
+
+
+
+                    <optgroup label="Rede Externa / Cabos">
+
+                        <option value="Cabo Baixo / Risco de Acidente">
+
+                            Cabo Baixo / Risco de Acidente
+
+                        </option>
+
+                        <option value="Cabo Partido / Rompido">
+
+                            Cabo Partido / Rompido
+
+                        </option>
+
+                        <option value="Drop Danificado / Desgastado">
+
+                            Drop Danificado / Desgastado
+
+                        </option>
+
+                        <option value="Cordoalha Solta ou Danificada">
+
+                            Cordoalha Solta ou Danificada
+
+                        </option>
+
+                    </optgroup>
+
+
+
+                    <optgroup label="Caixas e Equipamentos (FTTH/FTTA)">
+                        <option value="Borner / Splitter Quebrado">Borner / Splitter Quebrado</option>
+                        <option value="CDOE/CDOI Quebrada">CDOE/CDOI Quebrada</option>
+                        <option value="CEO / Caixa de Emenda Danificada">CEO / Caixa de Emenda Danificada</option>
+                        <option value="CTO Quebrada / Aberta">CTO Quebrada / Aberta</option>
+                        <option value="Modernização da Prumada">Modernização da Prumada</option>
+                        <option value="Reorganização da Prumada">Reorganização da Prumada</option>
+                        <option value="Reserva Técnica Desorganizada/Caída">Reserva Técnica Desorganizada/Caída</option>
+                    </optgroup>
+
+                    <optgroup label="Conectores">
+                        <option value="Conector Direto">Conector Direto</option>
+                        <option value="Conector Mal Encaixado">Conector Mal Encaixado</option>
+                        <option value="Conector Oxidado">Conector Oxidado</option>
+                        <option value="Conector Quebrado">Conector Quebrado</option>
+                    </optgroup>
+
+                    <optgroup label="Infraestrutura / Postes">
+
+                        <option value="Poste Avariado / Inclinado">
+
+                            Poste Avariado / Inclinado
+
+                        </option>
+
+                        <option value="Ferragem / Cinta Solta">
+
+                            Ferragem / Cinta Solta
+
+                        </option>
+
+                        <option value="Outros (Descrever abaixo)">
+
+                            Outros (Descrever abaixo)
+
+                        </option>
+
+                    </optgroup>
+
+                </select>
+
+            </div>
+
+
+
+            <!-- Observações -->
+
+            <div class="form-group">
+
+                <label for="observacoes">
+
+                    Observações Adicionais:
+
+                </label>
+
+
+
+                <textarea
+
+                    id="observacoes"
+
+                    placeholder="Informações complementares sobre o local ou problema..."
+
+                ></textarea>
+
+            </div>
+
+
+
+            <!-- Geolocalização -->
+
+            <div class="gps-section">
+
+                <label>Localização GPS:</label>
+
+
+
+                <button
+
+                    type="button"
+
+                    id="btn-gps"
+
+                    class="btn-gps"
+
+                >
+
+                    📍 Capturar Localização Atual
+
+                </button>
+
+
+
+                <div id="gps-status">
+
+                    Clique para capturar a localização.
+
+                </div>
+
+
+
+                <input type="hidden" id="latitude">
+
+                <input type="hidden" id="longitude">
+
+                <!-- Endereço associado à localização GPS (editável) -->
+                <div id="endereco-gps" style="margin-top:14px">
+                    <p style="font-size:.85rem;color:#475569;margin-bottom:10px">Confira ou complete o endereço. O GPS continua sendo registrado separadamente.</p>
+                    <div class="form-group"><label for="logradouro">Logradouro:</label><input type="text" id="logradouro" maxlength="200" placeholder="Rua, avenida, travessa..."></div>
+                    <div class="form-group"><label for="numero">Número:</label><input type="text" id="numero" maxlength="30" placeholder="Número ou S/N"></div>
+                    <div class="form-group"><label for="bairro">Bairro:</label><input type="text" id="bairro" maxlength="120"></div>
+                    <div class="form-group"><label for="cidade">Cidade:</label><input type="text" id="cidade" maxlength="120"></div>
+                    <div class="form-group"><label for="uf">UF:</label><input type="text" id="uf" maxlength="2" placeholder="SP"></div>
+                    <div class="form-group"><label for="cep">CEP:</label><input type="text" id="cep" inputmode="numeric" maxlength="9" placeholder="00000-000"></div>
+                    <div class="form-group" style="margin-top:8px">
+                        <label for="enderecos-encontrados">Endereços encontrados:</label>
+                        <select id="enderecos-encontrados" hidden></select>
+                        <button type="button" id="btn-aplicar-endereco" hidden style="margin-top:8px">Usar endereço selecionado</button>
+                    </div>
+                    <small id="endereco-status" aria-live="polite" style="display:block;color:#64748b"></small>
+                </div>
+
+
+            </div>
+
+
+
+            <!-- Foto -->
+
+            <div class="form-group">
+
+                <label for="foto">
+
+                    Foto da Falha em Campo *
+
+                </label>
+
+
+
+                <input
+
+                    type="file"
+
+                    id="foto"
+
+                    accept="image/*"
+
+                    required
+
+                >
+
+            </div>
+
+
+
+            <!-- Fotos obrigatórias do Projeto Cabista -->
+            <div class="form-group">
+                <label for="foto-hgu">Foto conector interno no HGU *</label>
+                <input type="file" id="foto-hgu" accept="image/*" required>
+            </div>
+
+            <div class="form-group">
+                <label for="foto-ctop">Foto da luz no Drop na CTOP *</label>
+                <input type="file" id="foto-ctop" accept="image/*" required>
+            </div>
+
+            <div class="form-group">
+                <label for="foto-secundaria">Foto conectado na secundária *</label>
+                <input type="file" id="foto-secundaria" accept="image/*" required>
+            </div>
+
+            <!-- Envio -->
+
+            <button type="submit" class="btn-enviar">
+
+                Enviar Ocorrência para a Nuvem
+
+            </button>
+
+
+
+        
+            <!-- Sincronização offline - versão experimental -->
+            <div class="gps-section" aria-live="polite">
+                <div id="offline-status">Verificando ocorrências pendentes...</div>
+                <button type="button" id="btn-sincronizar" class="btn-gps" style="margin-top:10px">
+                    Sincronizar pendentes
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+
+
+    <!-- Script do Técnico -->
+
+    <script src="tecnico.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw-tecnico-oficial.js", { scope: "./" })
+            .then(() => console.info("Cache offline de teste registrado."))
+            .catch(erro => console.warn("Cache offline de teste indisponível:", erro));
+        });
+      }
+    </script>
+
+
+
+</body>
+
+</html>
+
