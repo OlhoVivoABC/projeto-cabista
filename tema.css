@@ -2,7 +2,7 @@
    PROJETO CABISTA — TEMA VISUAL COMPARTILHADO
    Carregado por último em todas as telas. Só muda aparência:
    não renomeia IDs nem classes usados pelos scripts.
-   Fonte: Public Sans (OFL, arquivo em fontes/).
+   Fonte: Public Sans (OFL, arquivo public-sans.woff2).
    ========================================================== */
 
 @font-face {
@@ -10,7 +10,7 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("fontes/public-sans.woff2") format("woff2");
+  src: url("public-sans.woff2") format("woff2");
 }
 
 :root {
