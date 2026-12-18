@@ -19,7 +19,7 @@ const LOCAL = [
     "./tecnico.html",
     "./tecnico.js",
     "./tema.css",
-    "./fontes/public-sans.woff2"
+    "./public-sans.woff2"
 ];
 
 const EXTERNOS = [
