@@ -445,3 +445,19 @@ body.t-faixa table th { background: #f8f7fb; color: var(--suave); font-size: .75
   body > header :is(a, button) { white-space: nowrap; flex: none; }
   body > header h1 { font-size: .98rem; flex: 1; min-width: 0; text-align: center; }
 }
+
+/* ETA: ATs de atuação do cabista (cadastro e despacho) */
+.dica-at{font-size:.78rem;color:var(--suave);margin:6px 0 8px}
+.ats-cabista{border:1px solid var(--borda);border-radius:10px;padding:8px 10px 10px;margin-top:12px}
+.ats-cabista legend{font-weight:700;font-size:.82rem;padding:0 4px}
+.ats-qtd{font-weight:600;color:var(--roxo)}
+.ats-cabista input[type=search]{margin-bottom:8px}
+.ats-grupo{margin-top:6px}
+.ats-grupo-topo{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;margin:4px 0}
+.ats-todas{border:1px solid var(--borda);background:#fff;border-radius:6px;padding:3px 8px;font-size:.75rem;font-weight:600;color:var(--roxo)}
+.ats-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 8px;max-height:220px;overflow:auto}
+.modal label.at-opcao{display:flex;align-items:center;gap:6px;font-weight:400;font-size:.8rem;margin:0;padding:4px 2px;border-radius:6px;cursor:pointer}
+.modal label.at-opcao:hover{background:#f5f3ff}
+.modal label.at-opcao input{width:auto;flex:none}
+.modal label.at-opcao[hidden],.ats-grupo[hidden]{display:none}
+#btn-despachar:disabled{opacity:.5;cursor:not-allowed}
