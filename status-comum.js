@@ -424,3 +424,33 @@
         normalizar, grupo, config, classe, aplicarCores, montarAlteracao
     };
 })();
+
+
+// ======================================================
+// ATs DE ATUAÇÃO DO CABISTA (usado pelo ETA e pela Gestão)
+// Cada cabista tem a lista de siglas das ATs que atende
+// (campo "ats" no cadastro). Só pode receber casos dessas ATs.
+// Cabista sem nenhuma AT cadastrada não recebe casos.
+// ======================================================
+(function () {
+    const SC = window.StatusCabista;
+
+    function siglaAT(v) { return String(v || "").trim().toUpperCase(); }
+
+    function atsDoCabista(cabista) {
+        return Array.isArray(cabista && cabista.ats) ? cabista.ats.map(siglaAT).filter(Boolean) : [];
+    }
+
+    function podeAtender(cabista, item) {
+        if (!cabista) return { ok: false, motivo: "Selecione um cabista." };
+        if (cabista.fixo) return { ok: true, motivo: "" };
+        const ats = atsDoCabista(cabista);
+        if (!ats.length) return { ok: false, motivo: cabista.nome + " não tem nenhuma AT de atuação cadastrada. Edite o cabista na tela ETA e marque as ATs." };
+        const at = siglaAT(item && item.at);
+        if (!at) return { ok: false, motivo: "O caso não tem AT informada." };
+        if (!ats.includes(at)) return { ok: false, motivo: cabista.nome + " não atende a AT " + at + ". ATs dele: " + ats.join(", ") + "." };
+        return { ok: true, motivo: "" };
+    }
+
+    Object.assign(SC, { siglaAT, atsDoCabista, podeAtender });
+})();
