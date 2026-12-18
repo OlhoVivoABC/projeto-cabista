@@ -293,12 +293,16 @@ function opcoesStatusHTML() {
     }).join("");
 }
 
-function preencherSeletorCabistas(seletor, atual) {
-    const ativos = listaCabistas.filter(c => c.ativo !== false)
+// Só lista cabistas que atendem a AT do caso (ATs de atuação cadastradas no ETA).
+function preencherSeletorCabistas(seletor, atual, item) {
+    const ativos = listaCabistas.filter(c => c.ativo !== false && (!item || SC.podeAtender(c, item).ok))
         .sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-    seletor.innerHTML = '<option value="">Selecione o cabista…</option>' +
+    const at = item ? SC.siglaAT(item.at) : "";
+    seletor.innerHTML = (ativos.length
+        ? '<option value="">Selecione o cabista…</option>'
+        : `<option value="">Nenhum cabista atende a AT ${escaparHTML(at || "—")}</option>`) +
         ativos.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join("");
-    seletor.value = atual || "";
+    seletor.value = ativos.some(c => c.id === atual) ? atual : "";
 }
 
 function escutarCabistas() {
@@ -856,7 +860,7 @@ function renderizarLista() {
                 return;
             }
             // Painel: escolher cabista (se ainda não tiver) e/ou motivo
-            preencherSeletorCabistas(seletorCabista, item.etaCabistaId);
+            preencherSeletorCabistas(seletorCabista, item.etaCabistaId, item);
             rotuloCabista.hidden = seletorCabista.hidden = !precisaCabista;
             rotuloMotivo.hidden = inputMotivo.hidden = !cfg.motivo;
             rotuloMotivo.textContent = cfg.motivo || "";
@@ -872,10 +876,12 @@ function renderizarLista() {
             if (!seletorCabista.hidden) {
                 cabista = listaCabistas.find(c => c.id === seletorCabista.value) || null;
                 if (!cabista) {
-                    alert(listaCabistas.length ? "Escolha o cabista." :
+                    alert(listaCabistas.length ? "Escolha o cabista. Só aparecem cabistas que atendem a AT " + (SC.siglaAT(item.at) || "do caso") + "." :
                         "Nenhum cabista cadastrado. Cadastre na tela ETA do Cabista.");
                     return;
                 }
+                const aptidao = SC.podeAtender(cabista, item);
+                if (!aptidao.ok) { alert(aptidao.motivo); return; }
             }
             const motivo = inputMotivo.hidden ? "" : inputMotivo.value.trim();
             if (cfg.motivo && !motivo) {
