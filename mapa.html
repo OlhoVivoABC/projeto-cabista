@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a0072">
     <title>Projeto Cabista - Mapa dos Apontamentos</title>
 
     <!-- Firebase -->
@@ -62,12 +63,13 @@
         .popup strong { color: #660099; }
         .popup p { margin: 3px 0; }
     </style>
+    <link rel="stylesheet" href="tema.css">
 </head>
 <body>
     <header>
         <a href='index.html'>← Voltar</a>
         <h1>🗺️ Mapa dos Apontamentos</h1>
-        <button id="btn-sair" hidden>Sair</button>
+        <button type="button" id="btn-sair" hidden>Sair</button>
     </header>
 
     <section id="tela-login" class="login" hidden>
@@ -75,11 +77,11 @@
         <p style="color:#64748b;font-size:.9rem;margin:0">Use o mesmo login da Área de Gestão.</p>
         <form id="form-login">
             <label for="login-email">E-mail</label>
-            <input type="email" id="login-email" required autocomplete="username">
+            <input type="email" id="login-email" name="email" required autocomplete="username" spellcheck="false">
             <label for="login-senha">Senha</label>
-            <input type="password" id="login-senha" required autocomplete="current-password">
+            <input type="password" id="login-senha" name="senha" required autocomplete="current-password">
             <button type="submit" id="btn-login">Entrar</button>
-            <div class="erro" id="erro-login"></div>
+            <div class="erro" id="erro-login" role="alert"></div>
         </form>
     </section>
 
@@ -130,9 +132,9 @@
             <label><input type="checkbox" id="camada-contador" checked> Contadores por zona</label>
         </div>
 
-        <div id="mapa"></div>
+        <div id="mapa" role="region" aria-label="Mapa dos apontamentos"></div>
         <div class="legenda">
-            Calor: menos <span class="barra"></span> mais apontamentos.
+            Calor: menos <span class="barra" aria-hidden="true"></span> mais apontamentos.
             Os círculos numerados mostram quantos apontamentos há em cada zona; aproxime para separar.
             <span id="atualizado"></span>
         </div>

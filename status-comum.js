@@ -20,12 +20,12 @@
         { nome: "Na agenda",       grupo: "Com Cabista",     icone: "📅", fundo: "#facc15", borda: "#ca8a04", texto: "#3f2d00", cabista: true },
         { nome: "Em deslocamento", grupo: "Com Cabista",     icone: "🚗", fundo: "#bef264", borda: "#65a30d", texto: "#1a2e05", cabista: true },
         { nome: "No local",        grupo: "Com Cabista",     icone: "📍", fundo: "#22c55e", borda: "#15803d", texto: "#052e16", cabista: true },
-        { nome: "Em testes",       grupo: "Com Cabista",     icone: "🔧", fundo: "#0d9488", borda: "#115e59", texto: "#ffffff", cabista: true },
-        { nome: "Não produtiva",   grupo: "Não produtiva",   icone: "⛔", fundo: "#ef4444", borda: "#b91c1c", texto: "#ffffff", cabista: true, fim: true,
+        { nome: "Em testes",       grupo: "Com Cabista",     icone: "🔧", fundo: "#0f766e", borda: "#115e59", texto: "#ffffff", cabista: true },
+        { nome: "Não produtiva",   grupo: "Não produtiva",   icone: "⛔", fundo: "#dc2626", borda: "#b91c1c", texto: "#ffffff", cabista: true, fim: true,
           motivo: "Motivo da não produtiva (obrigatório):" },
         { nome: "Aberto suspeita", grupo: "Aberto suspeita", icone: "⚠️", fundo: "#fb923c", borda: "#c2410c", texto: "#431407",
           motivo: "Descreva a suspeita (obrigatório):" },
-        { nome: "Fechado",         grupo: "Fechado",         icone: "✔", fundo: "#3b82f6", borda: "#1d4ed8", texto: "#ffffff", fim: true,
+        { nome: "Fechado",         grupo: "Fechado",         icone: "✔", fundo: "#2563eb", borda: "#1d4ed8", texto: "#ffffff", fim: true,
           motivo: "Serviço realizado / conclusão DOCA (obrigatório):" }
     ];
     const POR_NOME = Object.fromEntries(LISTA.map(s => [s.nome, s]));
@@ -259,7 +259,7 @@
             input.addEventListener("change", async () => {
                 const arquivo = input.files && input.files[0];
                 if (!arquivo) return;
-                erro.textContent = "Preparando a foto...";
+                erro.textContent = "Preparando a foto…";
                 ok.disabled = true;
                 try {
                     foto = await comprimirFoto(arquivo);
@@ -292,7 +292,7 @@
         const fundo = document.createElement("div");
         fundo.className = "ff-fundo";
         fundo.innerHTML = `<div class="ff-caixa ff-ver" style="max-width:720px"><h2>📷 Foto da caixa com sinal ${idOcorrencia || ""}</h2>
-            <p class="ff-msg">Carregando...</p><div class="ff-botoes"><button type="button" class="ff-cancelar">Fechar</button></div></div>`;
+            <p class="ff-msg">Carregando…</p><div class="ff-botoes"><button type="button" class="ff-cancelar">Fechar</button></div></div>`;
         document.body.append(fundo);
         fundo.querySelector(".ff-cancelar").addEventListener("click", () => fundo.remove());
         fundo.addEventListener("click", ev => { if (ev.target === fundo) fundo.remove(); });

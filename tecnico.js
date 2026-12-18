@@ -509,7 +509,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         consultaManualPendente = true;
-        avisoEndereco("Consultando o CEP...");
+        avisoEndereco("Consultando o CEP…");
 
         try {
             const resposta = await fetch(
@@ -604,7 +604,7 @@ document.addEventListener("DOMContentLoaded", () => {
         consultaManualPendente = true;
 
         avisoEndereco(
-            "Pesquisando CEPs para o logradouro..."
+            "Pesquisando CEPs para o logradouro…"
         );
 
         try {
@@ -729,7 +729,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
         if (statusEndereco) {
             statusEndereco.textContent =
-                "Consultando endereço aproximado...";
+                "Consultando endereço aproximado…";
         }
 
         try {
@@ -986,7 +986,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (statusGps) {
                 statusGps.textContent =
-                    "Obtendo localização GPS...";
+                    "Obtendo localização GPS…";
 
                 statusGps.style.color = "#64748b";
             }
@@ -2157,7 +2157,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     botaoEnviar.disabled = true;
 
                     botaoEnviar.textContent =
-                        "Processando fotos (1 de 4)...";
+                        "Processando fotos (1 de 4)…";
                 }
 
                 try {
@@ -2187,17 +2187,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     if (botaoEnviar) {
-                        botaoEnviar.textContent = "Processando fotos (2 de 4)...";
+                        botaoEnviar.textContent = "Processando fotos (2 de 4)…";
                     }
                     const fotoHgu = await comprimirFoto(arquivoFotoHgu);
 
                     if (botaoEnviar) {
-                        botaoEnviar.textContent = "Processando fotos (3 de 4)...";
+                        botaoEnviar.textContent = "Processando fotos (3 de 4)…";
                     }
                     const fotoCtop = await comprimirFoto(arquivoFotoCtop);
 
                     if (botaoEnviar) {
-                        botaoEnviar.textContent = "Processando fotos (4 de 4)...";
+                        botaoEnviar.textContent = "Processando fotos (4 de 4)…";
                     }
                     const fotoSecundaria = await comprimirFoto(arquivoFotoSecundaria);
 
@@ -2210,7 +2210,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (botaoEnviar) {
 
                         botaoEnviar.textContent =
-                            "Salvando ocorrência...";
+                            "Salvando ocorrência…";
                     }
 
                     const item = {
@@ -2289,7 +2289,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (statusGps) {
 
                         statusGps.textContent =
-                            "Clique para capturar a localização.";
+                            "Toque no botão para capturar a localização.";
 
                         statusGps.style.color = "";
                     }
@@ -2381,7 +2381,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         botaoEnviar.disabled = false;
 
                         botaoEnviar.textContent =
-                            "Enviar Ocorrência para a Nuvem";
+                            "Enviar ocorrência";
                     }
                 }
             }

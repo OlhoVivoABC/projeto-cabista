@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a0072">
 <title>Dashboards - Projeto Cabista</title>
 <link rel="icon" href="favicon.ico">
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -74,6 +75,7 @@ main{max-width:1280px;margin:0 auto;padding:16px}
 .cartao.largo{grid-column:1/-1}
 @media (max-width:640px){.grade{grid-template-columns:1fr}.ranking .rot{width:45%}}
 </style>
+    <link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -82,9 +84,9 @@ main{max-width:1280px;margin:0 auto;padding:16px}
   <p>Acesso da Gestão. Entre com o seu e-mail e senha.</p>
   <form id="form-login">
     <label for="login-email">E-mail</label>
-    <input id="login-email" type="email" autocomplete="username" required>
+    <input id="login-email" name="email" type="email" autocomplete="username" spellcheck="false" required>
     <label for="login-senha">Senha</label>
-    <input id="login-senha" type="password" autocomplete="current-password" required>
+    <input id="login-senha" name="senha" type="password" autocomplete="current-password" required>
     <button id="btn-login" type="submit">Entrar</button>
     <p id="login-erro" class="erro" role="alert"></p>
   </form>

@@ -1,7 +1,7 @@
 /*
  * PROJETO CABISTA - SERVICE WORKER OFICIAL
  *
- * Versão: 2
+ * Versão: 3 (tema visual novo em cache offline)
  *
  * Objetivos:
  * - Atualizar os arquivos do Portal do Técnico.
@@ -11,13 +11,15 @@
  * - Não armazenar respostas das APIs Firebase/Worker.
  */
 
-const CACHE = "olho-vivo-pwa-oficial-v2";
+const CACHE = "olho-vivo-pwa-oficial-v3";
 
-const CACHE_ANTIGO = "olho-vivo-pwa-oficial-v1";
+const CACHES_ANTIGOS = ["olho-vivo-pwa-oficial-v1", "olho-vivo-pwa-oficial-v2"];
 
 const LOCAL = [
     "./tecnico.html",
-    "./tecnico.js"
+    "./tecnico.js",
+    "./tema.css",
+    "./fontes/public-sans.woff2"
 ];
 
 const EXTERNOS = [
@@ -99,12 +101,12 @@ self.addEventListener("activate", event => {
         // Remove somente o cache antigo deste
         // Service Worker. Não altera o IndexedDB,
         // localStorage ou outros caches do projeto.
-        await caches.delete(CACHE_ANTIGO);
+        await Promise.all(CACHES_ANTIGOS.map(nome => caches.delete(nome)));
 
         await self.clients.claim();
 
         console.log(
-            "Projeto Cabista: Service Worker versão 2 ativado."
+            "Projeto Cabista: Service Worker versão 3 ativado."
         );
 
     })());

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a0072">
 <title>ETA do Cabista - Projeto Cabista</title>
 <link rel="icon" href="favicon.ico">
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -143,6 +144,7 @@ button{font:inherit;cursor:pointer}
   .legenda{margin-left:0}
 }
 </style>
+    <link rel="stylesheet" href="tema.css">
 </head>
 <body>
 
@@ -152,9 +154,9 @@ button{font:inherit;cursor:pointer}
   <p>Entre com o seu e-mail e senha.</p>
   <form id="form-login">
     <label for="login-email">E-mail</label>
-    <input id="login-email" type="email" autocomplete="username" required>
+    <input id="login-email" name="email" type="email" autocomplete="username" spellcheck="false" required>
     <label for="login-senha">Senha</label>
-    <input id="login-senha" type="password" autocomplete="current-password" required>
+    <input id="login-senha" name="senha" type="password" autocomplete="current-password" required>
     <button id="btn-login" type="submit">Entrar</button>
     <p id="login-erro" class="erro" role="alert"></p>
   </form>
@@ -180,7 +182,7 @@ button{font:inherit;cursor:pointer}
         <button type="button" id="dia-prox" aria-label="Próximo dia">›</button>
         <button type="button" id="dia-hoje" class="hoje">Hoje</button>
       </div>
-      <input id="busca" class="busca" type="search" placeholder="Buscar ocorrência, cluster, AT…">
+      <input id="busca" class="busca" type="search" aria-label="Buscar ocorrência" autocomplete="off" placeholder="Buscar ocorrência, cluster, AT…">
       <button type="button" id="btn-novo-cabista" class="btn-acao">+ Cadastrar cabista</button>
       <button type="button" id="btn-fac" class="btn-sec" aria-pressed="true">📊 Por FAC</button>
       <button type="button" id="btn-exportar" class="btn-sec">⬇ Exportar base</button>
@@ -200,7 +202,7 @@ button{font:inherit;cursor:pointer}
         <header><b>Por FAC</b><span id="qtd-fac" class="contador" style="background:#ede9fe;color:#5b21b6">0</span></header>
         <div class="dica">FAC = CNL + AT _ Cabo -F# Primária (ex.: 11185DD_08-F#59). Do maior para o menor volume. Clique numa FAC para filtrar a grade.</div>
         <div style="padding:8px 10px;border-bottom:1px solid #eef1f5">
-          <select id="fac-periodo" class="busca" style="width:100%;min-width:0">
+          <select id="fac-periodo" aria-label="Período da lista por FAC" class="busca" style="width:100%;min-width:0">
             <option value="dia">Abertos no dia exibido</option>
             <option value="andamento">Em andamento agora</option>
             <option value="tudo">Toda a base</option>

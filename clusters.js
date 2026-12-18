@@ -141,7 +141,7 @@ function permitirAcesso(usuario) {
   $("usuario-logado").textContent =
     "Gestor: " + (usuario.email || "");
 
-  atualizarAviso("Consultando os registros reais do Firebase...");
+  atualizarAviso("Consultando os registros reais do Firebase…");
   atualizarBloqueios();
 }
 

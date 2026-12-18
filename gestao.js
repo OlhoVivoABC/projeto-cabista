@@ -53,7 +53,7 @@ async function excluirOcorrenciaPeloWorker(item, botao) {
     }
     if (!confirm("Confirma a exclusão PERMANENTE de " + identificacao + "?")) return;
     botao.disabled = true;
-    botao.textContent = "Excluindo...";
+    botao.textContent = "Excluindo…";
     try {
         const token = await auth.currentUser.getIdToken();
         const resposta = await fetch(USUARIOS_WORKER + "/api/ocorrencias/excluir", {
@@ -204,7 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         erroLogin.textContent = "";
         botaoLogin.disabled = true;
-        botaoLogin.textContent = "Entrando...";
+        botaoLogin.textContent = "Entrando…";
 
         try {
             await auth.signInWithEmailAndPassword(email, senha);
@@ -676,13 +676,7 @@ function renderizarLista() {
 
     if (!ocorrencias.length) {
         container.innerHTML = `
-            <p style="
-                text-align:center;
-                color:#64748b;
-                padding:30px;
-            ">
-                Nenhuma ocorrência encontrada.
-            </p>
+            <p class="oc-vazio">Nenhuma ocorrência neste filtro. Escolha outro status ou limpe os filtros.</p>
         `;
         return;
     }
@@ -696,158 +690,50 @@ function renderizarLista() {
         const card = document.createElement("div");
         card.className = "ocorrencia-card";
 
-        card.innerHTML = `
-            <div style="
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
-                margin-bottom:12px;
-                gap:10px;
-            ">
-                <strong style="
-                    font-size:1.05rem;
-                    color:#1e293b;
-                ">
-                    ${escaparHTML(id)} -
-                    ${escaparHTML(item.tipoFalha || "N/A")}
-                </strong>
+        const coord = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v).toFixed(5);
+        const gpsTexto = coord(item.lat) && coord(item.lng) ? coord(item.lat) + ", " + coord(item.lng) : "Sem GPS";
+        card.style.setProperty("--st", (SC.config(status) || {}).borda || "#94a3b8");
 
+        card.innerHTML = `
+            <div class="oc-topo">
+                <div class="oc-titulo">
+                    <strong class="oc-id">${escaparHTML(id)}</strong>
+                    <span class="oc-falha">${escaparHTML(item.tipoFalha || "Falha não informada")}</span>
+                </div>
                 <span class="status-badge ${statusClass}">
                     ${escaparHTML(SC.config(status).icone + " " + rotuloStatus(status))}
                 </span>
             </div>
+            <p class="oc-meta">Aberto em ${escaparHTML(item.dataHora || "data não informada")}</p>
 
             <div class="ocorrencia-content-grid">
                 <div>
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:6px;
-                    ">
-                        <strong>Técnico:</strong>
-                        ${escaparHTML(item.nome || "N/A")}
-                        (${escaparHTML(item.contato || "N/A")})
-                    </p>
-
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:6px;
-                    ">
-                        <strong>Cluster:</strong>
-                        ${escaparHTML(item.cluster || "Não informado")}
-                    </p>
-
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:6px;
-                    ">
-                        <strong>AT:</strong>
-                        ${escaparHTML(obterDescricaoAT(item))}
-                    </p>
-
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:6px;
-                    ">
-                        <strong>Tipo de Atividade:</strong>
-                        ${escaparHTML(item.tipoAtividade || "Não informado")}
-                    </p>
-
-                    <p style="font-size:0.9rem;color:#334155;margin-bottom:6px;">
-                        <strong>Matrícula:</strong>
-                        ${escaparHTML(item.matricula || "Não informada")}
-                        &nbsp;|&nbsp; <strong>PON:</strong>
-                        ${escaparHTML(item.ponAtividade || "Não informado")}
-                    </p>
-
-                    <p style="font-size:0.9rem;color:#334155;margin-bottom:6px;">
-                        <strong>Cabo:</strong>
-                        ${escaparHTML(item.cabo || "-")}
-                        &nbsp;|&nbsp; <strong>Primária:</strong>
-                        ${escaparHTML(item.primaria || "-")}
-                    </p>
-
-                    <p style="font-size:0.9rem;color:#334155;margin-bottom:6px;">
-                        <strong>Fotos no Zeus:</strong>
-                        ${escaparHTML(item.fotosZeus || "Não informado")}
-                        &nbsp;|&nbsp; <strong>Manobra p/ contagem:</strong>
-                        ${escaparHTML(item.manobraContagem || "Não informado")}
-                    </p>
-
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:6px;
-                    ">
-                        <strong>Observações:</strong>
-                        ${escaparHTML(item.observacoes || "Nenhuma")}
-                    </p>
-
-                    <p style="
-                        font-size:0.85rem;
-                        color:#64748b;
-                        margin-bottom:12px;
-                    ">
-                        ${EMOJI.relogio}
-                        <strong>Data/Hora:</strong>
-                        ${escaparHTML(item.dataHora || "N/A")}
-                        |
-                        ${EMOJI.gps}
-                        <strong>GPS:</strong>
-                        ${escaparHTML(item.lat ?? "N/A")},
-                        ${escaparHTML(item.lng ?? "N/A")}
-                    </p>
-
-                    <p class="endereco-ocorrencia"><strong>Endereço:</strong> ${escaparHTML(enderecoCompleto(item))}</p>
-                    <p style="font-size:0.9rem;color:#334155;margin-bottom:8px;">
-                        <strong>Área de Atuação:</strong> ${escaparHTML(item.areaAtuacao || "Não atribuída")}
-                    </p>
-                    <p style="
-                        font-size:0.9rem;
-                        color:#334155;
-                        margin-bottom:8px;
-                    ">
-                        <strong>Cabista:</strong>
-                        ${escaparHTML(
-                            item.etaCabistaNome || item.responsavelTratativa || "Não atribuído"
-                        )}
-                        ${item.etaCabistaOrigemNome ? `<br><small>Cabista de origem: ${escaparHTML(item.etaCabistaOrigemNome)}</small>` : ""}
-                    </p>
+                    <dl class="oc-fatos">
+                        <div><dt>Técnico</dt><dd>${escaparHTML(item.nome || "Não informado")}<span class="oc-sub">${escaparHTML(item.contato || "Sem contato")}</span></dd></div>
+                        <div><dt>Matrícula</dt><dd>${escaparHTML(item.matricula || "Não informada")}</dd></div>
+                        <div><dt>Cluster</dt><dd>${escaparHTML(item.cluster || "Não informado")}</dd></div>
+                        <div><dt>AT</dt><dd>${escaparHTML(obterDescricaoAT(item))}</dd></div>
+                        <div><dt>Atividade</dt><dd>${escaparHTML(item.tipoAtividade || "Não informada")}</dd></div>
+                        <div><dt>PON</dt><dd>${escaparHTML(item.ponAtividade || "Não informado")}</dd></div>
+                        <div><dt>Cabo · Primária</dt><dd>${escaparHTML(item.cabo || "-")} · ${escaparHTML(item.primaria || "-")}</dd></div>
+                        <div><dt>Área de atuação</dt><dd>${escaparHTML(item.areaAtuacao || "Não atribuída")}</dd></div>
+                        <div><dt>Fotos no Zeus</dt><dd>${escaparHTML(item.fotosZeus || "Não informado")}</dd></div>
+                        <div><dt>Manobra p/ contagem</dt><dd>${escaparHTML(item.manobraContagem || "Não informado")}</dd></div>
+                        <div><dt>Cabista</dt><dd>${escaparHTML(item.etaCabistaNome || item.responsavelTratativa || "Não atribuído")}${item.etaCabistaOrigemNome ? `<span class="oc-sub">Origem: ${escaparHTML(item.etaCabistaOrigemNome)}</span>` : ""}</dd></div>
+                        <div><dt>GPS</dt><dd>${escaparHTML(gpsTexto)}</dd></div>
+                        <div class="oc-largo"><dt>Endereço</dt><dd class="endereco-ocorrencia">${escaparHTML(enderecoCompleto(item))}</dd></div>
+                        <div class="oc-largo"><dt>Observações</dt><dd>${escaparHTML(item.observacoes || "Nenhuma")}</dd></div>
+                    </dl>
                     ${item.fotoFechamentoEm ? `
-                    <p style="margin-bottom:8px;"><button type="button" class="btn-ver-foto-fechamento" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;">📷 Ver foto da caixa com sinal</button></p>` : ""}
+                    <p class="oc-linha"><button type="button" class="btn-ver-foto-fechamento">📷 Ver foto da caixa com sinal</button></p>` : ""}
                     ${normalizarStatus(item.status) === "Reprovado" && item.triagemTexto ? `
-                    <p style="font-size:0.9rem;color:#881337;background:#fff1f2;border:1px solid #fecdd3;border-radius:6px;padding:8px;margin-bottom:8px;">
+                    <p class="oc-reprovado">
                         <strong>Reprovado na Triagem Vivo:</strong> ${escaparHTML(item.triagemTexto)}
                     </p>` : ""}
 
-                    <div style="
-                        display:flex;
-                        gap:10px;
-                        align-items:center;
-                        background:#f8fafc;
-                        padding:10px;
-                        border-radius:8px;
-                        border:1px solid #e2e8f0;
-                        flex-wrap:wrap;
-                    ">
-                        <label style="
-                            font-size:0.85rem;
-                            font-weight:700;
-                            color:#475569;
-                        ">
-                            Alterar Status:
-                        </label>
-
-                        <select class="seletor-status" style="
-                            padding:6px 10px;
-                            border-radius:6px;
-                            border:1px solid #cbd5e1;
-                            font-size:0.85rem;
-                            background:#fff;
-                        ">
+                    <div class="oc-status">
+                        <label for="status-${escaparHTML(item.docId)}">Alterar status</label>
+                        <select id="status-${escaparHTML(item.docId)}" class="seletor-status">
                             ${opcoesStatusHTML()}
                         </select>
                     </div>
@@ -858,18 +744,18 @@ function renderizarLista() {
                         <label class="rotulo-motivo" hidden><strong>Motivo:</strong></label>
                         <textarea class="input-motivo" maxlength="3000" hidden></textarea>
                         <button type="button" class="btn-confirmar-tratativa">Confirmar</button>
-                        <button type="button" class="btn-cancelar-tratativa" style="background:#64748b;">Cancelar</button>
+                        <button type="button" class="btn-cancelar-tratativa">Cancelar</button>
                     </div>
 
-                     <div class="area-sla" style="margin:8px 0;"></div>
-                     <p class="historico-justificativa" style="font-size:.86rem;color:#334155;"></p>
+                     <div class="area-sla"></div>
+                     <p class="historico-justificativa"></p>
                      <div class="justificativa-encerramento" hidden>
                          <label class="rotulo-justificativa"><strong>Justificativa obrigatória:</strong></label>
-                         <textarea class="input-justificativa" maxlength="3000" placeholder="Descreva o motivo e as ações realizadas..."></textarea>
+                         <textarea class="input-justificativa" maxlength="3000" placeholder="Descreva o motivo e as ações realizadas…"></textarea>
                          <button type="button" class="btn-confirmar-encerramento">Confirmar</button>
                          <button type="button" class="btn-cancelar-encerramento">Cancelar</button>
                      </div>
-                     <div class="area-whatsapp" style="margin-top:12px;"></div>
+                     <div class="area-whatsapp"></div>
                 </div>
 
                 <div class="area-foto"></div>
@@ -1055,7 +941,7 @@ function renderizarLista() {
             });
         } else {
             areaFoto.textContent = "Sem foto";
-            areaFoto.style.color = "#94a3b8";
+            areaFoto.style.color = "#6b6480";
             areaFoto.style.fontSize = "0.8rem";
         }
 
@@ -1078,7 +964,7 @@ function renderizarLista() {
 
             botao.style.cssText = `
                 display:inline-block;
-                background:#25D366;
+                background:#0F7A3F;
                 color:white;
                 border:none;
                 border-radius:8px;

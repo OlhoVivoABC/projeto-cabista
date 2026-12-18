@@ -136,7 +136,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -198,7 +198,7 @@ body {
     text-decoration: none;
     font-weight: 600;
     font-size: 0.88rem;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-menu-back:hover {
@@ -231,7 +231,8 @@ body {
 }
 
 .form-input:focus, .form-select:focus, .form-textarea:focus {
-    outline: none;
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px rgba(102, 0, 153, .28);
     border-color: var(--vivo-purple);
     background-color: #ffffff;
 }

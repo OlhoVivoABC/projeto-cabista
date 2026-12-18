@@ -81,7 +81,7 @@ el("form-login").addEventListener("submit", async (e) => {
     const botao = el("btn-login");
     el("erro-login").textContent = "";
     botao.disabled = true;
-    botao.textContent = "Entrando...";
+    botao.textContent = "Entrando…";
     try {
         await auth.signInWithEmailAndPassword(el("login-email").value.trim(), el("login-senha").value);
         el("login-senha").value = "";

@@ -8,6 +8,7 @@
 
     <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a0072">
 
     <title>Projeto Cabista - Portal do Técnico</title>
 
@@ -183,8 +184,6 @@
 
             font-size: 0.95rem;
 
-            outline: none;
-
             transition: border-color 0.2s;
 
         }
@@ -291,7 +290,7 @@
 
             cursor: pointer;
 
-            transition: *background* 0.2s;
+            transition: background-color 0.2s;
 
             margin-top: 10px;
 
@@ -307,371 +306,191 @@
 
     </style>
 
+    <link rel="stylesheet" href="tema.css">
 </head>
 
 
 
-<body>
-
-
+<body class="t-faixa t-tecnico">
 
     <div class="container">
-
         <div class="header-top">
-
             <a class='btn-voltar' href='index.html'>← Voltar</a>
-
-            <h2>Acionamento Cabista</h2>
-
-            <div style="width: 50px;"></div>
-
+            <h2>Acionamento Cabista<small>Campos com <span class="obrig">*</span> são obrigatórios</small></h2>
+            <div style="width: 50px;" aria-hidden="true"></div>
         </div>
-
-
 
         <form id="form-apontamento">
 
-
-
-            <!-- Nome do Técnico -->
-
-            <div class="form-group">
-
-                <label for="nome">Nome do Técnico:</label>
-
-                <input
-
-                    type="text"
-
-                    id="nome"
-
-                    required
-
-                    placeholder="Nome completo"
-
-                >
-
-            </div>
-
-
-
-
-
-
-
-            <!-- Matrícula do Técnico -->
-            <div class="form-group">
-                <label for="matricula">Matrícula do Técnico:</label>
-                <input type="text" id="matricula" required maxlength="50" placeholder="Matrícula">
-            </div>
-
-            <!-- Telefone -->
-
-            <div class="form-group">
-
-                <label for="contato">Telefone / Contato:</label>
-
-                <input
-
-                    type="text"
-
-                    id="contato"
-
-                    required
-
-                    placeholder="(11) 9 0000-0000"
-
-                >
-
-            </div>
-
-
-
-            <!-- Cluster -->
-
-            <div class="form-group">
-
-               <div class="form-group">
-
-    <label for="cluster">Cluster:</label>
-
-    <select id="cluster" required disabled>
-        <option value="">-- Carregando clusters cadastrados --</option>
-    </select>
-
-    <small
-        id="cluster-aviso"
-        aria-live="polite"
-        style="display:block;margin-top:6px;color:#64748b;"
-    >
-        Consultando cadastros oficiais...
-    </small>
-
-</div>
-
-                </select>
-
-            </div>
-
-
-
-            <!-- AT vinculada ao Cluster -->
-            <div class="form-group">
-                <label for="at">AT — Área Técnica: *</label>
-                <select id="at" required>
-                    <option value="">-- Selecione a AT --</option>
-                </select>
-                <small id="at-aviso" aria-live="polite" style="display:block;margin-top:6px;color:#64748b;"></small>
-            </div>
-
-
-            <!-- Tipo de Atividade -->
-            <div class="form-group">
-                <label for="tipo-atividade">Tipo de Atividade:</label>
-                <select id="tipo-atividade" required>
-                    <option value="">-- Selecione a Atividade --</option>
-                    <option value="Reparo">Reparo</option>
-                    <option value="Altas">Altas</option>
-                </select>
-            </div>
-
-            <!-- PON da Atividade -->
-            <div class="form-group">
-                <label for="pon-atividade">PON da Atividade:</label>
-                <input type="text" id="pon-atividade" required maxlength="100" placeholder="PON">
-            </div>
-
-            <!-- Cabo (01 a 20) -->
-            <div class="form-group">
-                <label for="cabo">Cabo:</label>
-                <select id="cabo" required>
-                    <option value="">-- Selecione o Cabo --</option>
-                    <option value="01">01</option>
-                    <option value="02">02</option>
-                    <option value="03">03</option>
-                    <option value="04">04</option>
-                    <option value="05">05</option>
-                    <option value="06">06</option>
-                    <option value="07">07</option>
-                    <option value="08">08</option>
-                    <option value="09">09</option>
-                    <option value="10">10</option>
-                    <option value="11">11</option>
-                    <option value="12">12</option>
-                    <option value="13">13</option>
-                    <option value="14">14</option>
-                    <option value="15">15</option>
-                    <option value="16">16</option>
-                    <option value="17">17</option>
-                    <option value="18">18</option>
-                    <option value="19">19</option>
-                    <option value="20">20</option>
-                </select>
-            </div>
-
-            <!-- Primária (sem zero à esquerda) -->
-            <div class="form-group">
-                <label for="primaria">Primária:</label>
-                <input type="text" id="primaria" required inputmode="numeric" maxlength="6"
-                    pattern="[1-9][0-9]*" title="Somente números, sem zero à esquerda (ex.: 7, 12)"
-                    placeholder="Ex.: 7 (sem zero à esquerda)">
-            </div>
-
-            <!-- Fotos no Zeus -->
-            <div class="form-group">
-                <label for="fotos-zeus">Fotos obrigatórias anexadas no Zeus?</label>
-                <select id="fotos-zeus" required>
-                    <option value="">-- Selecione --</option>
-                    <option value="Sim">Sim</option>
-                    <option value="Não">Não</option>
-                </select>
-            </div>
-
-            <!-- Manobra para contagem -->
-            <div class="form-group">
-                <label for="manobra-contagem">Realizado manobra para a contagem correta?</label>
-                <select id="manobra-contagem" required>
-                    <option value="">-- Selecione --</option>
-                    <option value="Sim">Sim</option>
-                    <option value="Não">Não</option>
-                    <option value="Já pertence a contagem">Já pertence a contagem</option>
-                </select>
-            </div>
-
-            <!-- Tipo de Falha -->
-
-            <div class="form-group">
-
-                <label for="tipo-falha">Tipo de Falha:</label>
-
-
-
-                <select id="tipo-falha" required>
-                    <option value="">-- Selecione o Problema --</option>
-                    <option value="Conector Born">Conector Born</option>
-                    <option value="Caixa LO">Caixa LO</option>
-                    <option value="Caixa Atenuada">Caixa Atenuada</option>
-                    <option value="Caixa Vandalizada">Caixa Vandalizada</option>
-                    <option value="Troca de Caixa">Troca de Caixa</option>
-                    <option value="Alimentadora Danificada">Alimentadora Danificada</option>
-                    <option value="Cabo alimentador rompido">Cabo alimentador rompido</option>
-                    <option value="Fusão rompida">Fusão rompida</option>
-                </select>
-
-            </div>
-
-
-
-            <!-- Observações -->
-
-            <div class="form-group">
-
-                <label for="observacoes">
-
-                    Observações Adicionais:
-
-                </label>
-
-
-
-                <textarea
-
-                    id="observacoes"
-
-                    placeholder="Informações complementares sobre o local ou problema..."
-
-                ></textarea>
-
-            </div>
-
-
+            <fieldset class="bloco">
+                <legend>Técnico</legend>
+                <div class="form-group">
+                    <label for="nome">Nome do técnico <span class="obrig">*</span></label>
+                    <input type="text" id="nome" name="nome" required autocomplete="name" autocapitalize="words" placeholder="Nome completo">
+                </div>
+                <div class="duas">
+                    <div class="form-group">
+                        <label for="matricula">Matrícula <span class="obrig">*</span></label>
+                        <input type="text" id="matricula" name="matricula" required maxlength="50" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Matrícula">
+                    </div>
+                    <div class="form-group">
+                        <label for="contato">Telefone <span class="obrig">*</span></label>
+                        <input type="tel" id="contato" name="contato" required autocomplete="tel" inputmode="tel" placeholder="(11) 9 0000-0000">
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="bloco">
+                <legend>Local na rede</legend>
+                <div class="form-group">
+                    <label for="cluster">Cluster <span class="obrig">*</span></label>
+                    <select id="cluster" name="cluster" required disabled>
+                        <option value="">Carregando clusters cadastrados…</option>
+                    </select>
+                    <small id="cluster-aviso" aria-live="polite" style="display:block;margin-top:6px;color:#6b6480;">
+                        Consultando cadastros oficiais…
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label for="at">AT — Área Técnica <span class="obrig">*</span></label>
+                    <select id="at" name="at" required>
+                        <option value="">Selecione a AT</option>
+                    </select>
+                    <small id="at-aviso" aria-live="polite" style="display:block;margin-top:6px;color:#6b6480;"></small>
+                </div>
+                <div class="duas">
+                    <div class="form-group">
+                        <label for="cabo">Cabo <span class="obrig">*</span></label>
+                        <select id="cabo" name="cabo" required>
+                            <option value="">Selecione</option>
+                            <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="primaria">Primária <span class="obrig">*</span></label>
+                        <input type="text" id="primaria" name="primaria" required inputmode="numeric" maxlength="6" autocomplete="off"
+                            pattern="[1-9][0-9]*" title="Somente números, sem zero à esquerda (ex.: 7, 12)"
+                            placeholder="Ex.: 7">
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="bloco">
+                <legend>Atividade</legend>
+                <div class="duas">
+                    <div class="form-group">
+                        <label for="tipo-atividade">Tipo de atividade <span class="obrig">*</span></label>
+                        <select id="tipo-atividade" name="tipo-atividade" required>
+                            <option value="">Selecione</option>
+                            <option value="Reparo">Reparo</option>
+                            <option value="Altas">Altas</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="pon-atividade">PON da atividade <span class="obrig">*</span></label>
+                        <input type="text" id="pon-atividade" name="pon-atividade" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="PON">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="tipo-falha">Tipo de falha <span class="obrig">*</span></label>
+                    <select id="tipo-falha" name="tipo-falha" required>
+                        <option value="">Selecione o problema</option>
+                        <option value="Conector Born">Conector Born</option>
+                        <option value="Caixa LO">Caixa LO</option>
+                        <option value="Caixa Atenuada">Caixa Atenuada</option>
+                        <option value="Caixa Vandalizada">Caixa Vandalizada</option>
+                        <option value="Troca de Caixa">Troca de Caixa</option>
+                        <option value="Alimentadora Danificada">Alimentadora Danificada</option>
+                        <option value="Cabo alimentador rompido">Cabo alimentador rompido</option>
+                        <option value="Fusão rompida">Fusão rompida</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="fotos-zeus">Fotos obrigatórias anexadas no Zeus? <span class="obrig">*</span></label>
+                    <select id="fotos-zeus" name="fotos-zeus" required>
+                        <option value="">Selecione</option>
+                        <option value="Sim">Sim</option>
+                        <option value="Não">Não</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="manobra-contagem">Realizou manobra para a contagem correta? <span class="obrig">*</span></label>
+                    <select id="manobra-contagem" name="manobra-contagem" required>
+                        <option value="">Selecione</option>
+                        <option value="Sim">Sim</option>
+                        <option value="Não">Não</option>
+                        <option value="Já pertence a contagem">Já pertence a contagem</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="observacoes">Observações</label>
+                    <textarea id="observacoes" name="observacoes" placeholder="Informações complementares sobre o local ou o problema…"></textarea>
+                </div>
+            </fieldset>
 
             <!-- Geolocalização -->
-
-            <div class="gps-section">
-
-                <label>Localização GPS:</label>
-
-
-
-                <button
-
-                    type="button"
-
-                    id="btn-gps"
-
-                    class="btn-gps"
-
-                >
-
-                    📍 Capturar Localização Atual
-
-                </button>
-
-
-
-                <div id="gps-status">
-
-                    Clique para capturar a localização.
-
-                </div>
-
-
+            <fieldset class="bloco gps-section">
+                <legend>Localização</legend>
+                <button type="button" id="btn-gps" class="btn-gps">📍 Capturar localização atual</button>
+                <div id="gps-status" aria-live="polite">Toque no botão para capturar a localização.</div>
 
                 <input type="hidden" id="latitude">
-
                 <input type="hidden" id="longitude">
 
                 <!-- Endereço associado à localização GPS (editável) -->
                 <div id="endereco-gps" style="margin-top:14px">
-                    <p style="font-size:.85rem;color:#475569;margin-bottom:10px">Confira ou complete o endereço. O GPS continua sendo registrado separadamente.</p>
-                    <div class="form-group"><label for="logradouro">Logradouro:</label><input type="text" id="logradouro" maxlength="200" placeholder="Rua, avenida, travessa..."></div>
-                    <div class="form-group"><label for="numero">Número:</label><input type="text" id="numero" maxlength="30" placeholder="Número ou S/N"></div>
-                    <div class="form-group"><label for="bairro">Bairro:</label><input type="text" id="bairro" maxlength="120"></div>
-                    <div class="form-group"><label for="cidade">Cidade:</label><input type="text" id="cidade" maxlength="120"></div>
-                    <div class="form-group"><label for="uf">UF:</label><input type="text" id="uf" maxlength="2" placeholder="SP"></div>
-                    <div class="form-group"><label for="cep">CEP:</label><input type="text" id="cep" inputmode="numeric" maxlength="9" placeholder="00000-000"></div>
+                    <p style="font-size:.85rem;color:#3d3552;margin-bottom:10px">Confira ou complete o endereço. O GPS continua sendo registrado separadamente.</p>
+                    <div class="form-group"><label for="logradouro">Logradouro</label><input type="text" id="logradouro" name="logradouro" maxlength="200" autocomplete="address-line1" placeholder="Rua, avenida, travessa…"></div>
+                    <div class="duas">
+                        <div class="form-group"><label for="numero">Número</label><input type="text" id="numero" name="numero" maxlength="30" autocomplete="off" placeholder="Número ou S/N"></div>
+                        <div class="form-group"><label for="bairro">Bairro</label><input type="text" id="bairro" name="bairro" maxlength="120" autocomplete="address-level3"></div>
+                    </div>
+                    <div class="tres">
+                        <div class="form-group"><label for="cidade">Cidade</label><input type="text" id="cidade" name="cidade" maxlength="120" autocomplete="address-level2"></div>
+                        <div class="form-group"><label for="uf">UF</label><input type="text" id="uf" name="uf" maxlength="2" autocomplete="address-level1" autocapitalize="characters" placeholder="SP"></div>
+                        <div class="form-group"><label for="cep">CEP</label><input type="text" id="cep" name="cep" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000"></div>
+                    </div>
                     <div class="form-group" style="margin-top:8px">
-                        <label for="enderecos-encontrados">Endereços encontrados:</label>
+                        <label for="enderecos-encontrados">Endereços encontrados</label>
                         <select id="enderecos-encontrados" hidden></select>
                         <button type="button" id="btn-aplicar-endereco" hidden style="margin-top:8px">Usar endereço selecionado</button>
                     </div>
-                    <small id="endereco-status" aria-live="polite" style="display:block;color:#64748b"></small>
+                    <small id="endereco-status" aria-live="polite" style="display:block;color:#6b6480"></small>
                 </div>
+            </fieldset>
 
+            <fieldset class="bloco">
+                <legend>Fotos</legend>
+                <div class="form-group foto-campo">
+                    <label for="foto">Foto da falha em campo <span class="obrig">*</span></label>
+                    <input type="file" id="foto" name="foto" accept="image/*" required>
+                </div>
+                <div class="form-group foto-campo">
+                    <label for="foto-hgu">Foto do conector interno no HGU <span class="obrig">*</span></label>
+                    <input type="file" id="foto-hgu" name="foto-hgu" accept="image/*" required>
+                </div>
+                <div class="form-group foto-campo">
+                    <label for="foto-ctop">Foto da luz no Drop na CTOP <span class="obrig">*</span></label>
+                    <input type="file" id="foto-ctop" name="foto-ctop" accept="image/*" required>
+                </div>
+                <div class="form-group foto-campo">
+                    <label for="foto-secundaria">Foto conectado na secundária <span class="obrig">*</span></label>
+                    <input type="file" id="foto-secundaria" name="foto-secundaria" accept="image/*" required>
+                </div>
+            </fieldset>
 
-            </div>
+            <button type="submit" class="btn-enviar">Enviar ocorrência</button>
 
-
-
-            <!-- Foto -->
-
-            <div class="form-group">
-
-                <label for="foto">
-
-                    Foto da Falha em Campo *
-
-                </label>
-
-
-
-                <input
-
-                    type="file"
-
-                    id="foto"
-
-                    accept="image/*"
-
-                    required
-
-                >
-
-            </div>
-
-
-
-            <!-- Fotos obrigatórias do Projeto Cabista -->
-            <div class="form-group">
-                <label for="foto-hgu">Foto conector interno no HGU *</label>
-                <input type="file" id="foto-hgu" accept="image/*" required>
-            </div>
-
-            <div class="form-group">
-                <label for="foto-ctop">Foto da luz no Drop na CTOP *</label>
-                <input type="file" id="foto-ctop" accept="image/*" required>
-            </div>
-
-            <div class="form-group">
-                <label for="foto-secundaria">Foto conectado na secundária *</label>
-                <input type="file" id="foto-secundaria" accept="image/*" required>
-            </div>
-
-            <!-- Envio -->
-
-            <button type="submit" class="btn-enviar">
-
-                Enviar Ocorrência para a Nuvem
-
-            </button>
-
-
-
-        
             <!-- Sincronização offline - versão experimental -->
-            <div class="gps-section" aria-live="polite">
-                <div id="offline-status">Verificando ocorrências pendentes...</div>
+            <div class="gps-section sinc" aria-live="polite">
+                <div id="offline-status">Verificando ocorrências pendentes…</div>
                 <button type="button" id="btn-sincronizar" class="btn-gps" style="margin-top:10px">
                     Sincronizar pendentes
                 </button>
             </div>
 
         </form>
-
     </div>
-
-
 
     <!-- Script do Técnico -->
 

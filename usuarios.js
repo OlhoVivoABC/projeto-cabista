@@ -319,10 +319,10 @@ formulario.addEventListener(
 
     validacaoEmAndamento = true;
     botaoValidar.disabled = true;
-    botaoValidar.textContent = "Cadastrando...";
+    botaoValidar.textContent = "Cadastrando…";
 
     mostrarResultado(
-      "Criando conta e enviando convite. Aguarde..."
+      "Criando conta e enviando convite. Aguarde…"
     );
 
     try {

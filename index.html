@@ -1,71 +1,42 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Projeto Cabista - Acionamentos e Gestão para cabistas FU</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        .btn-dashboards { background: #0f766e; color: #fff; }
-        .btn-dashboards:hover { background: #115e59; transform: translateY(-2px); }
-        .btn-mapa { background: #b45309; color: #fff; }
-        .btn-mapa:hover { background: #92400e; transform: translateY(-2px); }
-        .btn-eta { background: #1d4ed8; color: #fff; }
-        .btn-eta:hover { background: #1e3a8a; transform: translateY(-2px); }
-        /* Créditos no Rodapé */
-        .footer-credits {
-            text-align: center;
-            font-size: 7pt;
-            color: #94a3b8;
-            letter-spacing: 0.5px;
-            margin-top: 20px;
-            font-weight: bold;
-        }
-    </style>
+    <meta name="theme-color" content="#4a0072">
+<title>Projeto Cabista | Gestão de Primárias</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  .prim-main { width: min(1100px, 100%); margin: 0 auto; padding: 28px 18px 55px; }
+  .prim-top { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; margin-bottom: 22px; }
+  .prim-back { text-decoration: none; color: #660099; font-weight: 700; background: white; padding: 10px 16px; border-radius: 10px; }
+  .prim-lead { font-size: 1rem; color: #475569; margin: 10px 0 24px; line-height: 1.5; }
+  .prim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .prim-card { background: #fff; border-radius: 14px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px #0000000a; }
+  .prim-card h2 { color: #4a0072; font-size: 1.13rem; margin-bottom: 10px; }
+  .prim-card p { color: #475569; line-height: 1.45; font-size: .94rem; }
+  .prim-tag { display: inline-block; margin-top: 16px; color: #64748b; background: #f1f5f9; border-radius: 6px; padding: 6px 9px; font-size: .78rem; font-weight: 700; }
+  .prim-note { background: #fff; border-left: 4px solid #660099; padding: 16px; border-radius: 8px; margin-top: 22px; line-height: 1.5; }
+</style>
+    <link rel="stylesheet" href="../tema.css">
 </head>
 <body>
-    <!-- Cabeçalho Roxo Vivo (Topo) - Com título perfeitamente centralizado -->
-    <header class="header-vivo">
-        <div class="header-content" style="padding-top: 6px; padding-bottom: 6px; text-align: center;">
-            <h1 class="header-title" style="margin-top: 0; display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: -55px;">
-                <img src="vivo_3d.png" alt="Vivo 3D" style="height: 55px; width: auto; vertical-align: middle;"> Projeto <span class="vivo-bold">Cabista</span>
-            </h1>
-            <p class="header-subtitle">Acionamentos e Gestão para cabistas FU</p>
-        </div>
-    </header>
-
-    <!-- Card Central de Seleção de Acesso -->
-    <main class="main-container">
-        <div class="access-card">
-            <div class="card-logo-wrapper">
-                <img src="projeto_cabista.jpg" alt="Logo Projeto Cabista" class="logo-circle card-logo" style="width: 220px; height: 220px;">
-            </div>
-
-            <h2 class="card-title">Selecione o Módulo de Acesso</h2>
-            <p class="card-description">Apoie a garantia de qualidade da nossa rede e atendimento ao cliente.</p>
-
-            <div class="button-group">
-                <a class='btn btn-tecnico' href='tecnico.html'>
-                    <span class="btn-icon">📋</span> Área do Técnico
-                </a>
-                <a class='btn btn-gestao' href='gestao.html'>
-                    <span class="btn-icon">📊</span> Área de Gestão
-                </a>
-                <a class='btn btn-dashboards' href='dashboard.html'>
-                    <span class="btn-icon">📈</span> Dashboards
-                </a>
-                <a class='btn btn-mapa' href='mapa.html'>
-                    <span class="btn-icon">🗺️</span> Mapa dos Apontamentos
-                </a>
-                <a class='btn btn-eta' href='eta.html'>
-                    <span class="btn-icon">🕒</span> ETA do Cabista
-                </a>
-            </div>
-
-            <div class="footer-credits">
-                By Rafael Lopes
-            </div>
-        </div>
-    </main>
+<header class="header-vivo"><div class="header-content">
+  <h1 class="header-title">Projeto <span class="vivo-bold">Cabista</span></h1>
+  <p class="header-subtitle">Gestão de Primárias</p>
+</div></header>
+<main class="prim-main">
+  <div class="prim-top"><h2>Gestão de Primárias</h2><a class='prim-back' href='../index.html'>← Voltar ao início</a></div>
+  <p class="prim-lead">Nova área do Projeto Cabista para acompanhar a carteira de primárias e o ciclo das ações de rede.</p>
+  <div class="prim-grid">
+    <section class="prim-card"><h2>📂 Carteira e importação</h2><p>Importação de arquivos, identificação de primárias e conferência de registros.</p><span class="prim-tag">Em desenvolvimento</span></section>
+    <section class="prim-card"><h2>📋 Distribuição</h2><p>Direcionamento das ações, responsáveis, prioridades e prazos.</p><span class="prim-tag">Em desenvolvimento</span></section>
+    <section class="prim-card"><h2>🛠️ Execução</h2><p>Atividades de campo, evidências fotográficas e localização autorizada.</p><span class="prim-tag">Em desenvolvimento</span></section>
+    <section class="prim-card"><h2>✅ Validação</h2><p>Aprovação, devolução e histórico das ações realizadas.</p><span class="prim-tag">Em desenvolvimento</span></section>
+    <section class="prim-card"><h2>📊 Indicadores</h2><p>Visão operacional, reincidência e eficácia das intervenções.</p><span class="prim-tag">Em desenvolvimento</span></section>
+  </div>
+  <p class="prim-note"><strong>Primeira etapa:</strong> estrutura visual e navegação. Nenhum dado será importado, alterado ou excluído nesta página. Autenticação e permissões serão integradas antes da habilitação das funções.</p>
+</main>
 </body>
 </html>
+

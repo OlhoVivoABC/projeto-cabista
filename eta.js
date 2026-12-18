@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const botao = $("btn-login");
         $("login-erro").textContent = "";
         botao.disabled = true;
-        botao.textContent = "Entrando...";
+        botao.textContent = "Entrando…";
         try {
             await auth.signInWithEmailAndPassword($("login-email").value.trim(), $("login-senha").value);
             $("login-senha").value = "";

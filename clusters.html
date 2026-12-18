@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a0072">
   <title>Projeto Cabista - Administração de Clusters e ATs</title>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -26,9 +27,10 @@
     @media(max-width:750px){.form-at{grid-template-columns:1fr 1fr}.form-at .campo:nth-child(2){grid-column:span 1}.form-at button{grid-column:span 2}.formulario{grid-template-columns:1fr}.filtros{grid-template-columns:1fr}.container{padding:16px}h1{font-size:22px}}
     @media(max-width:450px){.form-at{grid-template-columns:1fr}.form-at button{grid-column:span 1}}
   </style>
+    <link rel="stylesheet" href="tema.css">
 </head>
-<body>
-  <div id="carregando" class="acesso-negado"><h2>Projeto Cabista</h2><p>Verificando autorização do gestor...</p></div>
+<body class="t-faixa">
+  <div id="carregando" class="acesso-negado"><h2>Projeto Cabista</h2><p>Verificando autorização do gestor…</p></div>
   <div id="acesso-negado" class="acesso-negado" hidden><h2>Acesso restrito</h2><p id="mensagem-acesso">Esta página é exclusiva para gestores autorizados.</p><a class='voltar' href='gestao.html'>Voltar à Gestão</a></div>
   <main id="pagina-clusters" class="container" hidden>
     <div class="topo"><a class='voltar' href='gestao.html'>← Voltar à Gestão</a><span id="usuario-logado" class="usuario"></span></div>
