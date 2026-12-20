@@ -282,7 +282,7 @@ function renderizar() {
         <td class="val">${fmtNum(n)}</td><td class="pct">${total ? Math.round(n / total * 100) : 0}%</td></tr>`).join("")}</tbody></table>`
         : '<div class="vazio">Sem dados no período.</div>';
     ligarDicas($("r-status"));
-    if (window.BasesExternas) window.BasesExternas.atualizar(base);
+    if (window.BasesExternas) window.BasesExternas.atualizar(base, ocorrencias);
 }
 
 // Dica ao passar o mouse sobre a linha (área maior que a barra)
