@@ -23,7 +23,30 @@ const GESTORES_AUTORIZADOS = new Set([
     "UqOz2IJB9FQHZNf2C8DRIWrd1Ms2"
 ]);
 
-const AREAS = ["Rede Externa", "AST", "Qualidade"];
+// Catálogo oficial de clusters e ATs (mesmo usado pela tela do Técnico).
+// Serve para marcar as ATs de atuação de cada cabista.
+const CATALOGO_URL = "https://cabista-clusters.olhovivoabcmogi.workers.dev/api/catalogo-tecnico";
+let catalogoATs = null; // [{ sigla, nome, cluster }]
+
+async function carregarCatalogoATs() {
+    if (catalogoATs) return catalogoATs;
+    try {
+        const r = await fetch(CATALOGO_URL, { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const d = await r.json();
+        const nomeCluster = Object.fromEntries((d.clusters || []).map(c => [c.id, c.nome]));
+        const lista = (d.ats || [])
+            .filter(a => a && a.sigla && nomeCluster[a.clusterId])
+            .map(a => ({ sigla: SC.siglaAT(a.sigla), nome: String(a.nome || a.sigla).trim(), cluster: nomeCluster[a.clusterId] }));
+        if (!lista.length) throw new Error("catálogo vazio");
+        catalogoATs = lista;
+    } catch (e) {
+        console.warn("Catálogo de ATs indisponível; usando a tabela padrão.", e.message);
+        catalogoATs = Object.entries(SC.CNL_PADRAO).map(([sigla, d]) => ({ sigla, nome: d.at, cluster: d.cluster }));
+    }
+    catalogoATs.sort((a, b) => a.cluster.localeCompare(b.cluster, "pt-BR") || a.sigla.localeCompare(b.sigla));
+    return catalogoATs;
+}
 // Status vêm do arquivo comum (status-comum.js), o mesmo usado pela Gestão.
 const SC = window.StatusCabista;
 // A triagem (Pendente/Aprovado/Reprovado) é feita na Gestão; o ETA trabalha do "Em aberto" em diante.
@@ -549,7 +572,7 @@ function renderizarGrade() {
         const abertos = itens.filter(i => !ehFim(statusVisual(i))).length;
 
         html += `<div class="linha-rec ${cab.fixo ? "linha-suspeitas" : ""}" data-cab="${esc(cab.id)}" style="height:${alturaLin}px">
-            <div class="rec" title="${esc(cab.nome)}${cab.fixo ? " · recebe todos os casos em Aberto suspeita" : cab.area ? " · " + esc(cab.area) : ""}">
+            <div class="rec" title="${esc(cab.nome)}${cab.fixo ? " · recebe todos os casos em Aberto suspeita" : SC.atsDoCabista(cab).length ? " · ATs: " + esc(SC.atsDoCabista(cab).join(", ")) : " · sem AT cadastrada"}">
                 <span class="ico">${cab.fixo ? "⚠️" : "👤"}</span><span class="nome">${esc(cab.nome)}</span>
                 <span class="qtd">${abertos ? abertos + " ab." : ""}</span>
                 ${cab.fixo || (cab.ativo === false && !cabistas.some(c => c.id === cab.id)) ? "" : `<button class="editar" type="button" data-editar="${esc(cab.id)}" title="Editar cabista">✎</button>`}
@@ -605,6 +628,8 @@ function renderizarGrade() {
             const cab = cabistas.find(c => c.id === linha.dataset.cab);
             if (!item || !cab) return;
             if (item.etaCabistaId === cab.id) return;
+            const aptidao = SC.podeAtender(cab, item);
+            if (!aptidao.ok) return avisar(aptidao.motivo);
             if (item.etaCabistaId && !confirm(`Transferir ${idOcorrencia(item)} de ${item.etaCabistaNome} para ${cab.nome}?`)) return;
             await despachar(item, cab);
         });
@@ -687,8 +712,11 @@ function abrirDetalhe(docId) {
     if (!item) return;
     const pendente = ehPendente(item);
     const s = statusVisual(item);
-    const ativos = cabistas.filter(c => c.ativo !== false)
+    const ativosTodos = cabistas.filter(c => c.ativo !== false)
         .sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    const ativos = ativosTodos.filter(c => SC.podeAtender(c, item).ok);
+    const foraDaAT = ativosTodos.length - ativos.length;
+    const atCaso = SC.siglaAT(item.at);
     const historico = Array.isArray(item.etaHistorico) ? item.etaHistorico.slice(-8).reverse() : [];
 
     const corpo = `
@@ -715,8 +743,11 @@ function abrirDetalhe(docId) {
             <select id="sel-cabista"><option value="">Selecione o cabista…</option>
                 ${ativos.map(c => `<option value="${esc(c.id)}" ${c.id === item.etaCabistaId ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
             </select>
-            <button type="button" class="btn-acao" id="btn-despachar">${pendente ? "Despachar" : "Transferir"}</button>
+            <button type="button" class="btn-acao" id="btn-despachar" ${ativos.length ? "" : "disabled"}>${pendente ? "Despachar" : "Transferir"}</button>
         </div>
+        <p class="dica-at">${ativos.length
+            ? `Só aparecem cabistas que atendem a AT ${esc(atCaso || "—")}.${foraDaAT ? ` ${foraDaAT} cabista(s) de outras ATs não aparecem.` : ""}`
+            : `Nenhum cabista ativo atende a AT ${esc(atCaso || "—")}. Edite um cabista (✎ na grade) e marque essa AT.`}</p>
         ${pendente ? "" : `
         <label>Alterar status</label>
         ${botoesStatus(s, item.docId, [], true)}`}
@@ -750,13 +781,34 @@ function abrirDetalhe(docId) {
     });
 }
 
-function abrirCadastroCabista(id) {
+async function abrirCadastroCabista(id) {
     const cab = id ? cabistas.find(c => c.id === id) : null;
+    const lista = await carregarCatalogoATs();
+    const marcadas = new Set(SC.atsDoCabista(cab));
+    // ATs já gravadas que não estão mais no catálogo continuam visíveis
+    const extras = [...marcadas].filter(sg => !lista.some(a => a.sigla === sg))
+        .map(sg => ({ sigla: sg, nome: "fora do catálogo", cluster: "Outras" }));
+    const grupos = {};
+    [...lista, ...extras].forEach(a => { (grupos[a.cluster] = grupos[a.cluster] || []).push(a); });
+
     const corpo = `
         <label for="cab-nome">Nome do cabista *</label>
         <input id="cab-nome" maxlength="80" value="${esc(cab ? cab.nome : "")}" placeholder="Ex.: João da Silva">
-        <label for="cab-area">Área de atuação</label>
-        <select id="cab-area">${AREAS.map(a => `<option ${cab && cab.area === a ? "selected" : ""}>${a}</option>`).join("")}</select>
+        <fieldset class="ats-cabista">
+            <legend>AT de atuação * <span id="cab-ats-qtd" class="ats-qtd"></span></legend>
+            <p class="dica-at">Marque as ATs que este cabista atende. Ele só poderá receber casos dessas ATs.</p>
+            <input id="cab-ats-busca" type="search" placeholder="Filtrar AT por sigla ou nome…" aria-label="Filtrar ATs" autocomplete="off">
+            ${Object.entries(grupos).map(([cluster, ats]) => `
+            <div class="ats-grupo" data-grupo="${esc(cluster)}">
+                <div class="ats-grupo-topo"><b>${esc(cluster)}</b>
+                    <button type="button" class="ats-todas" data-todas="${esc(cluster)}">Marcar todas</button></div>
+                <div class="ats-lista">
+                ${ats.map(a => `<label class="at-opcao" data-busca="${esc((a.sigla + " " + a.nome).toLowerCase())}">
+                    <input type="checkbox" value="${esc(a.sigla)}" ${marcadas.has(a.sigla) ? "checked" : ""}>
+                    <span><b>${esc(a.sigla)}</b> ${esc(a.nome)}</span></label>`).join("")}
+                </div>
+            </div>`).join("")}
+        </fieldset>
         <label for="cab-email">E-mail de login do cabista (opcional)</label>
         <input id="cab-email" type="email" value="${esc(cab ? cab.email || "" : "")}" placeholder="Para ele mesmo mudar o status pelo celular">
         ${cab ? `<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="cab-ativo" type="checkbox" style="width:auto" ${cab.ativo !== false ? "checked" : ""}> Ativo (aparece na grade)</label>` : ""}
@@ -764,31 +816,56 @@ function abrirCadastroCabista(id) {
     const raiz = abrirModal(cab ? "Editar cabista" : "Cadastrar cabista", corpo,
         `<button type="button" class="btn-sec" data-fechar2>Cancelar</button><button type="button" class="btn-acao" id="btn-salvar-cab">Salvar</button>`);
     raiz.querySelector("[data-fechar2]").addEventListener("click", fecharModal);
+
+    const caixas = () => [...raiz.querySelectorAll(".ats-cabista input[type=checkbox]")];
+    const atualizarQtd = () => {
+        const n = caixas().filter(c => c.checked).length;
+        raiz.querySelector("#cab-ats-qtd").textContent = n ? `(${n} marcada${n > 1 ? "s" : ""})` : "(nenhuma)";
+        raiz.querySelectorAll("[data-todas]").forEach(b => {
+            const doGrupo = [...raiz.querySelectorAll(`.ats-grupo[data-grupo="${CSS.escape(b.dataset.todas)}"] input[type=checkbox]`)];
+            b.textContent = doGrupo.every(c => c.checked) ? "Desmarcar todas" : "Marcar todas";
+        });
+    };
+    caixas().forEach(c => c.addEventListener("change", atualizarQtd));
+    raiz.querySelectorAll("[data-todas]").forEach(b => b.addEventListener("click", () => {
+        const doGrupo = [...raiz.querySelectorAll(`.ats-grupo[data-grupo="${CSS.escape(b.dataset.todas)}"] input[type=checkbox]`)];
+        const marcar = !doGrupo.every(c => c.checked);
+        doGrupo.forEach(c => { c.checked = marcar; });
+        atualizarQtd();
+    }));
+    raiz.querySelector("#cab-ats-busca").addEventListener("input", ev => {
+        const t = ev.target.value.trim().toLowerCase();
+        raiz.querySelectorAll(".at-opcao").forEach(l => { l.hidden = !!t && !l.dataset.busca.includes(t); });
+        raiz.querySelectorAll(".ats-grupo").forEach(g => { g.hidden = !g.querySelector(".at-opcao:not([hidden])"); });
+    });
+    atualizarQtd();
+
     raiz.querySelector("#btn-salvar-cab").addEventListener("click", async () => {
         const nome = raiz.querySelector("#cab-nome").value.trim().replace(/\s+/g, " ");
         const email = raiz.querySelector("#cab-email").value.trim().toLowerCase();
-        const area = raiz.querySelector("#cab-area").value;
+        const ats = caixas().filter(c => c.checked).map(c => c.value);
         const ativoEl = raiz.querySelector("#cab-ativo");
         if (nome.length < 3) return avisar("Informe o nome do cabista.");
+        if (!ats.length) return avisar("Marque pelo menos uma AT de atuação.");
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return avisar("E-mail inválido.");
         if (cabistas.some(c => c.id !== id && String(c.nome).toLowerCase() === nome.toLowerCase()))
             return avisar("Já existe um cabista com esse nome.");
         if (email && cabistas.some(c => c.id !== id && c.email === email))
             return avisar("Esse e-mail já está ligado a outro cabista.");
         const dados = {
-            nome, email, area,
+            nome, email, ats,
             ativo: ativoEl ? ativoEl.checked : true,
             atualizadoEm: FV.serverTimestamp(),
             atualizadoPor: quemSou()
         };
         try {
             if (cab) {
-                await db.collection("cabistas").doc(id).update(dados);
+                await db.collection("cabistas").doc(id).update({ ...dados, area: FV.delete() });
             } else {
                 await db.collection("cabistas").add({ ...dados, criadoEm: FV.serverTimestamp() });
             }
             fecharModal();
-            avisar("Cabista " + nome + " salvo.");
+            avisar("Cabista " + nome + " salvo com " + ats.length + " AT(s).");
         } catch (e) {
             console.error("Salvar cabista:", e);
             avisar("Não foi possível salvar o cabista (" + (e.code || e.message) + ").");
@@ -837,6 +914,8 @@ async function gravar(item, novo, extra = {}) {
 
 async function despachar(item, cab) {
     if (papel !== "GESTOR") return false;
+    const aptidao = SC.podeAtender(cab, item);
+    if (!aptidao.ok) { avisar(aptidao.motivo); return false; }
     if (normalizarStatus(item.status) === "Fechado" &&
         !confirm(`${idOcorrencia(item)} está fechada. Reabrir e despachar para ${cab.nome}?`)) return false;
     const ok = await gravar(item, "Na agenda", { cabista: cab });
