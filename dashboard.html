@@ -117,6 +117,31 @@ main{max-width:1280px;margin:0 auto;padding:16px}
 
     <div id="kpis" class="kpis"></div>
 
+    <section class="cartao bases-ext" aria-labelledby="bx-titulo">
+      <h2 id="bx-titulo">Bases Parcial e Backlog por FAC</h2>
+      <div class="sub">Os arquivos são lidos só neste navegador. Cada linha recebe a FAC no mesmo modelo do Projeto Cabista (ex.: 11185DD_08-F#59) e é cruzada com os acionamentos.</div>
+      <div class="bx-campos">
+        <div class="bx-campo">
+          <label for="bx-arquivo-parcial">Base Parcial <small>(ex.: 20261101.csv)</small></label>
+          <input id="bx-arquivo-parcial" type="file" accept=".csv,.txt,text/csv">
+          <p id="bx-aviso-parcial" class="bx-aviso" aria-live="polite"></p>
+          <button type="button" id="bx-limpar-parcial" class="bx-limpar" hidden>Remover base</button>
+        </div>
+        <div class="bx-campo">
+          <label for="bx-arquivo-backlog">Base Backlog <small>(ex.: BackLogDiario_….csv)</small></label>
+          <input id="bx-arquivo-backlog" type="file" accept=".csv,.txt,text/csv">
+          <p id="bx-aviso-backlog" class="bx-aviso" aria-live="polite"></p>
+          <button type="button" id="bx-limpar-backlog" class="bx-limpar" hidden>Remover base</button>
+        </div>
+      </div>
+      <div class="bx-barra">
+        <input id="bx-busca" type="search" placeholder="Buscar FAC, cluster ou AT…" aria-label="Buscar FAC" autocomplete="off">
+        <span id="bx-info" class="info"></span>
+        <button type="button" id="bx-exportar" class="bx-exportar" disabled title="Disponível logo depois de carregar os arquivos">⬇ Baixar bases com FAC (CSV)</button>
+      </div>
+      <div id="bx-tabela"></div>
+    </section>
+
     <div class="grade">
       <section class="cartao">
         <h2>FACs com mais aberturas</h2>
@@ -160,6 +185,7 @@ main{max-width:1280px;margin:0 auto;padding:16px}
 <div id="tt" class="dica-tt" hidden></div>
 
 <script src="status-comum.js"></script>
+<script src="bases-externas.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>
