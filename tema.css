@@ -461,3 +461,18 @@ body.t-faixa table th { background: #f8f7fb; color: var(--suave); font-size: .75
 .modal label.at-opcao input{width:auto;flex:none}
 .modal label.at-opcao[hidden],.ats-grupo[hidden]{display:none}
 #btn-despachar:disabled{opacity:.5;cursor:not-allowed}
+
+/* Dashboards: bases Parcial e Backlog */
+.bases-ext { margin-bottom: 14px; }
+.bx-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.bx-campo { border: 1px dashed var(--vivo-borda); background: #fdfbff; border-radius: 12px; padding: 12px 14px; }
+.bx-campo label { display: block; font-weight: 700; font-size: .88rem; margin-bottom: 8px; }
+.bx-campo label small { font-weight: 500; color: var(--suave); }
+.bx-campo input[type=file] { width: 100%; font-size: .85rem; }
+.bx-aviso { font-size: .78rem; color: var(--tinta-2); margin: 8px 0 0; overflow-wrap: anywhere; }
+.bx-limpar { margin-top: 6px; border: 0; background: none; color: var(--perigo); font-size: .78rem; font-weight: 600; padding: 4px 0; cursor: pointer; }
+.bx-barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.bx-barra input[type=search] { flex: 1 1 220px; padding: 8px 10px; border: 1px solid var(--linha-forte); border-radius: 8px; font-size: .88rem; }
+.bx-barra .info { font-size: .8rem; color: var(--suave); }
+.bx-exportar { margin-left: auto; border: 1px solid var(--vivo-borda); background: #fff; color: var(--vivo); border-radius: 8px; padding: 8px 12px; font-weight: 650; font-size: .84rem; cursor: pointer; }
+.bx-exportar:disabled { opacity: .5; cursor: not-allowed; }
