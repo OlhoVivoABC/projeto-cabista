@@ -118,11 +118,11 @@ main{max-width:1280px;margin:0 auto;padding:16px}
     <div id="kpis" class="kpis"></div>
 
     <section class="cartao bases-ext" aria-labelledby="bx-titulo">
-      <h2 id="bx-titulo">Bases Parcial e Backlog por FAC</h2>
-      <div class="sub">Os arquivos são lidos só neste navegador. Cada linha recebe a FAC no mesmo modelo do Projeto Cabista (ex.: 11185DD_08-F#59) e é cruzada com os acionamentos.</div>
+      <h2 id="bx-titulo">Casos em aberto x Entrante e Backlog</h2>
+      <div class="sub">Casos cadastrados pelos técnicos que ainda não estão Fechados, com quantos clientes da mesma FAC (ex.: 11185DD_08-F#59) aparecem no Entrante e no Backlog. Os arquivos são lidos só neste navegador.</div>
       <div class="bx-campos">
         <div class="bx-campo">
-          <label for="bx-arquivo-parcial">Base Parcial <small>(ex.: 20261101.csv)</small></label>
+          <label for="bx-arquivo-parcial">Base Entrante <small>(ex.: 20261101.csv)</small></label>
           <input id="bx-arquivo-parcial" type="file" accept=".csv,.txt,text/csv">
           <p id="bx-aviso-parcial" class="bx-aviso" aria-live="polite"></p>
           <button type="button" id="bx-limpar-parcial" class="bx-limpar" hidden>Remover base</button>
@@ -135,9 +135,9 @@ main{max-width:1280px;margin:0 auto;padding:16px}
         </div>
       </div>
       <div class="bx-barra">
-        <input id="bx-busca" type="search" placeholder="Buscar FAC, cluster ou AT…" aria-label="Buscar FAC" autocomplete="off">
+        <input id="bx-busca" type="search" placeholder="Buscar caso, FAC, técnico, cluster ou AT…" aria-label="Buscar caso" autocomplete="off">
         <span id="bx-info" class="info"></span>
-        <button type="button" id="bx-exportar" class="bx-exportar" disabled title="Disponível logo depois de carregar os arquivos">⬇ Baixar bases com FAC (CSV)</button>
+        <button type="button" id="bx-exportar" class="bx-exportar" disabled title="Disponível logo depois de carregar os arquivos">⬇ Baixar Entrante e Backlog com FAC (CSV)</button>
       </div>
       <div id="bx-tabela"></div>
     </section>
