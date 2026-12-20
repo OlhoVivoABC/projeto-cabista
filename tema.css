@@ -476,3 +476,13 @@ body.t-faixa table th { background: #f8f7fb; color: var(--suave); font-size: .75
 .bx-barra .info { font-size: .8rem; color: var(--suave); }
 .bx-exportar { margin-left: auto; border: 1px solid var(--vivo-borda); background: #fff; color: var(--vivo); border-radius: 8px; padding: 8px 12px; font-weight: 650; font-size: .84rem; cursor: pointer; }
 .bx-exportar:disabled { opacity: .5; cursor: not-allowed; }
+.bx-ab { color: var(--suave); font-size: .78rem; font-weight: 500; }
+.bx-ver { border: 1px solid var(--vivo-borda); background: #fff; color: var(--vivo); border-radius: 7px; padding: 4px 10px; font-size: .78rem; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.bx-ver[aria-expanded="true"] { background: var(--vivo-claro); }
+.bx-casos td { vertical-align: middle; }
+.bx-casos tr:first-child td { font-weight: inherit; }
+.bx-linha-det td { background: #faf8fd; }
+.bx-det { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 6px 0; }
+.bx-det-bloco b { display: block; font-size: .82rem; margin-bottom: 4px; }
+.bx-det-bloco .tabela { font-size: .78rem; }
+.bx-dica { font-size: .82rem; color: var(--tinta-2); background: var(--vivo-claro); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; }
