@@ -31,7 +31,8 @@ let catalogoATs = null; // [{ sigla, nome, cluster }]
 async function carregarCatalogoATs() {
     if (catalogoATs) return catalogoATs;
     try {
-        const r = await fetch(CATALOGO_URL, { cache: "no-store" });
+        const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+        const r = await fetch(CATALOGO_URL, { cache: "no-store", headers: token ? { Authorization: "Bearer " + token } : {} });
         if (!r.ok) throw new Error("HTTP " + r.status);
         const d = await r.json();
         const nomeCluster = Object.fromEntries((d.clusters || []).map(c => [c.id, c.nome]));
