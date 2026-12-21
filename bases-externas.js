@@ -192,6 +192,36 @@
         return d ? d : null;
     }
 
+    // Data/hora em ms de um campo do Firestore (Timestamp, Date, número ou texto)
+    function emMs(v) {
+        if (!v) return 0;
+        if (typeof v.toMillis === "function") return v.toMillis();
+        if (typeof v.seconds === "number") return v.seconds * 1000;
+        if (v instanceof Date) return v.getTime();
+        if (typeof v === "number") return v;
+        const t = Date.parse(v);
+        if (!isNaN(t)) return t;
+        const m = String(v).match(/(\d{2})\/(\d{2})\/(\d{4})(?:[^\d]+(\d{2}):(\d{2}))?/);
+        return m ? new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+    }
+
+    // Última vez que o caso mudou (status, despacho, ETA) ou, se nunca mudou, quando foi aberto
+    function ultimaAtualizacao(i) {
+        const hist = Array.isArray(i.etaHistorico) ? i.etaHistorico.map(h => emMs(h && h.em)) : [];
+        return Math.max(0, emMs(i.etaAtualizadoEm), emMs(i.triagemEm), emMs(i.etaDespachadoEm), emMs(i.etaFimEm), ...hist)
+            || emMs(i.criadoEm) || emMs(i.dataHora) || emMs(i.data_hora);
+    }
+
+    function quando(ms) {
+        return ms ? new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+    }
+
+    // Sim/Não: a FAC do caso aparece na base? Sem a base carregada, mostra "—"
+    function simNao(base, d) {
+        if (!estado[base]) return '<span class="bx-sn" title="Base ainda não carregada">—</span>';
+        return d ? '<span class="bx-sn sim">Sim</span>' : '<span class="bx-sn nao">Não</span>';
+    }
+
     function celula(d, comAbertos) {
         if (!d) return "—";
         return comAbertos ? `${fmt(d.total)} <span class="bx-ab">(${fmt(d.abertos)} abertos)</span>` : fmt(d.total);
@@ -234,7 +264,8 @@
         alvo.innerHTML = `${semBase ? '<p class="bx-dica">Carregue o Entrante e o Backlog acima para ver quantos clientes de cada FAC estão nas bases.</p>' : ""}
             <div style="overflow:auto"><table class="tabela bx-casos">
             <thead><tr><th>Caso</th><th>Status</th><th>Técnico</th><th>Cluster · AT</th><th>FAC</th>
-            <th class="n">Entrante</th><th class="n">Backlog</th><th></th></tr></thead>
+            <th class="n">Entrante</th><th class="n">Backlog</th><th>Última atualização</th>
+            <th>Está no Backlog?</th><th>Está no Entrante?</th><th></th></tr></thead>
             <tbody>${mostrar.map(c => {
                 const st = SC.normalizar(c.item.status);
                 const cfg = SC.config(st);
@@ -248,8 +279,11 @@
                 <td><b>${esc(c.fac || "sem cabo/primária")}</b></td>
                 <td class="n">${celula(c.ent, false)}</td>
                 <td class="n">${celula(c.bkl, true)}</td>
+                <td style="white-space:nowrap">${esc(quando(ultimaAtualizacao(c.item)))}</td>
+                <td>${simNao("backlog", c.bkl)}</td>
+                <td>${simNao("parcial", c.ent)}</td>
                 <td>${temCliente ? `<button type="button" class="bx-ver" data-caso="${esc(c.id)}" aria-expanded="${aberto}">${aberto ? "Ocultar" : "Ver clientes"}</button>` : ""}</td>
-                </tr>${aberto && c.fac ? `<tr class="bx-linha-det"><td colspan="8">${detalhe(c.fac)}</td></tr>` : ""}`;
+                </tr>${aberto && c.fac ? `<tr class="bx-linha-det"><td colspan="11">${detalhe(c.fac)}</td></tr>` : ""}`;
             }).join("")}</tbody></table></div>
             ${casos.length > TOP ? `<button type="button" class="mais" id="bx-mais">${mostrarTodos ? "Mostrar só os primeiros " + TOP : "Ver todos (" + fmt(casos.length) + ")"}</button>` : ""}`;
         alvo.querySelectorAll(".bx-ver").forEach(b => b.addEventListener("click", () => {
