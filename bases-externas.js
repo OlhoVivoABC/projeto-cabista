@@ -216,10 +216,11 @@
         return ms ? new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
     }
 
-    // Sim/Não: a FAC do caso aparece na base? Sem a base carregada, mostra "—"
+    // Sim/Não: a FAC do caso aparece na base? (sem a base carregada, fica "Não")
     function simNao(base, d) {
-        if (!estado[base]) return '<span class="bx-sn" title="Base ainda não carregada">—</span>';
-        return d ? '<span class="bx-sn sim">Sim</span>' : '<span class="bx-sn nao">Não</span>';
+        if (d) return '<span class="bx-sn sim">Sim</span>';
+        const dica = estado[base] ? "A FAC do caso não aparece nesta base" : "Base ainda não carregada";
+        return `<span class="bx-sn nao" title="${dica}">Não</span>`;
     }
 
     function celula(d, comAbertos) {
